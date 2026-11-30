@@ -537,7 +537,7 @@ async function uploadPhoto(p: any): Promise<any> {
   return { thumbUrl: publicUrl, viewUrl: publicUrl, fileId: path };
 }
 
-type Roster = { people: { name: string; part: string }[]; perDay: number; days: number[]; start: string };
+type Roster = { people: { name: string; part: string; sundayOff: boolean }[]; perDay: number; days: number[]; start: string };
 
 async function readRoster(): Promise<Roster> {
   const rows = query<any[]>(
@@ -550,7 +550,7 @@ async function readRoster(): Promise<Roster> {
 async function saveRoster(p: any): Promise<any> {
   await requireAdmin(p.password);
   if (!Array.isArray(p.people) || p.people.length > 100) throw new Error("Daftar petugas tidak valid.");
-  const people = p.people.map((e: any) => ({ name: str(e?.name), part: str(e?.part) }));
+  const people = p.people.map((e: any) => ({ name: str(e?.name), part: str(e?.part), sundayOff: e?.sundayOff === true }));
   if (people.some((e: any) => !e.name || e.name.length > 60 || e.part.length > 60)) {
     throw new Error("Nama petugas wajib diisi. Nama dan bagian maksimal 60 karakter.");
   }
