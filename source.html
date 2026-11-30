@@ -136,6 +136,13 @@
             </svg>
           </span> Kelola
         </button>
+        <button data-nav="jadwal" onclick="switchView('jadwal')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>
+            </svg>
+          </span> Jadwal
+        </button>
       </nav>
     </div>
   </aside>
@@ -319,6 +326,20 @@
     </section>
   </div>
 
+  <div id="view-jadwal" class="hidden space-y-4">
+    <div id="jadwalDays" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="font-bold text-slate-800">Jadwal Petugas — <span id="jadwalTitle"></span></h2>
+          <p class="text-xs text-slate-500">Berulang setiap minggu. Pisahkan dengan koma bila petugas lebih dari satu.</p>
+        </div>
+        <button id="btnEditJadwal" onclick="editJadwal()" class="text-sm bg-blue-600 text-white px-4 h-10 rounded-lg font-semibold hover:bg-blue-700 shrink-0">Ubah</button>
+      </div>
+      <form id="jadwalForm" onsubmit="event.preventDefault(); saveJadwal()"></form>
+    </section>
+  </div>
+
   </section>
 
   <!-- ============ SIDEBAR KANAN ============ -->
@@ -328,7 +349,7 @@
 </main>
 
 <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30 pb-[env(safe-area-inset-bottom)]">
-  <div class="grid grid-cols-5">
+  <div class="grid grid-cols-6">
     <button data-nav="cek" onclick="switchView('cek')" class="py-2.5 flex flex-col items-center gap-0.5 tab-active nav-active relative">
       <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center relative">
         <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -369,6 +390,14 @@
         </svg>
       </div>
       <span class="text-[11px] font-semibold">Kelola</span>
+    </button>
+    <button data-nav="jadwal" onclick="switchView('jadwal')" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center bg-slate-100">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>
+        </svg>
+      </div>
+      <span class="text-[11px] font-semibold">Jadwal</span>
     </button>
   </div>
 </nav>
@@ -641,7 +670,7 @@ const realtimeClient = BACKEND === "supabase" && window.supabase && SUPABASE_URL
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
 const changesChannel = realtimeClient ? realtimeClient.channel("cekarea-changes") : null;
-const WRITE_ACTIONS = new Set(["addLog", "updateLog", "addRepair", "saveSection", "deleteSection", "saveItem", "deleteItem", "purgeLogs"]);
+const WRITE_ACTIONS = new Set(["addLog", "updateLog", "addRepair", "saveSection", "deleteSection", "saveItem", "deleteItem", "purgeLogs", "saveSchedule"]);
 function announceChange() {
   if (!changesChannel) return;
   changesChannel.send({ type: "broadcast", event: "changed", payload: {} }).catch(err => console.warn("Gagal mengirim sinyal realtime:", err));
@@ -771,6 +800,7 @@ document.getElementById("pinModal").addEventListener("click", e => {
 function lockAll() {
   sessionStorage.removeItem("adminUnlocked");
   sessionStorage.removeItem("adminPw");
+  jadwalEditing = false;
   Object.keys(data.checklists || {}).forEach(s => {
     sessionStorage.removeItem("unlock_" + s);
     sessionStorage.removeItem("pin_" + s);
@@ -1304,7 +1334,7 @@ function animateIn(el) {
   Motion.animate(el, { opacity: [0, 1], y: [8, 0] }, { duration: 0.22, ease: "easeOut" });
 }
 function doSwitchView(v) {
-  ["cek","riwayat","rekap","laporan","kelola"].forEach(n => {
+  ["cek","riwayat","rekap","laporan","kelola","jadwal"].forEach(n => {
     document.getElementById("view-" + n).classList.toggle("hidden", n !== v);
     if (n === v) animateIn(document.getElementById("view-" + n));
     document.querySelectorAll(`[data-nav="${n}"]`).forEach(btn => {
@@ -1317,39 +1347,120 @@ function doSwitchView(v) {
   if (v === "rekap") renderRekap();
   if (v === "laporan") renderLaporan();
   if (v === "kelola") renderKelola();
+  if (v === "jadwal") { jadwalEditing = false; jadwalDay = todayDay(); renderJadwal(); loadJadwal(); }
   window.scrollTo({ top: 0 });
 }
-function switchView(v) {
-  if (v === "kelola" && !isAdminUnlocked()) {
-    askPin("Kelola Checklist", "Area admin. Masukkan password admin Supabase untuk melanjutkan.", async (input) => {
-      let res;
-      try {
-        res = await gasPost("adminLogin", {}, input);
-      } catch (err) {
-        toast("Perhatian: gagal terhubung ke server.", "rose");
-        return false;
-      }
-      if (!res.ok) {
-        toast(res.error || "Gagal login admin.", "rose");
-        return false;
-      }
-      if (res.result && (res.result.valid || res.result.ok)) {
-        sessionStorage.setItem("adminUnlocked", "1");
-        sessionStorage.setItem("adminPw", input);
-        doSwitchView("kelola");
-        return true;
-      }
+function askAdmin(title, onUnlocked) {
+  if (isAdminUnlocked()) { onUnlocked(); return; }
+  askPin(title, "Area admin. Masukkan password admin untuk melanjutkan.", async (input) => {
+    let res;
+    try {
+      res = await gasPost("adminLogin", {}, input);
+    } catch (err) {
+      toast("Perhatian: gagal terhubung ke server.", "rose");
       return false;
-    }, {
-      label: "Password Admin",
-      errorText: "Password admin salah, coba lagi.",
-      placeholder: "Masukkan password admin",
-      maxLength: 64,
-      inputmode: "text"
-    });
+    }
+    if (!res.ok) {
+      toast(res.error || "Gagal login admin.", "rose");
+      return false;
+    }
+    if (res.result && (res.result.valid || res.result.ok)) {
+      sessionStorage.setItem("adminUnlocked", "1");
+      sessionStorage.setItem("adminPw", input);
+      onUnlocked();
+      return true;
+    }
+    return false;
+  }, {
+    label: "Password Admin",
+    errorText: "Password admin salah, coba lagi.",
+    placeholder: "Masukkan password admin",
+    maxLength: 64,
+    inputmode: "text"
+  });
+}
+function switchView(v) {
+  if (v === "kelola") { askAdmin("Kelola Checklist", () => doSwitchView("kelola")); return; }
+  doSwitchView(v);
+}
+
+const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+let jadwal = null;
+let jadwalError = "";
+let jadwalDay = 1;
+let jadwalEditing = false;
+function todayDay() {
+  return new Date(todayStr() + "T00:00:00Z").getUTCDay();
+}
+async function loadJadwal() {
+  try {
+    const res = await gasPost("getSchedule", {});
+    if (!res.ok) throw new Error(res.error || "Server menolak permintaan.");
+    jadwal = res.result.schedule;
+    jadwalError = "";
+  } catch (err) {
+    jadwalError = err.message || "Periksa koneksi internet.";
+  }
+  if (!jadwalEditing) renderJadwal();
+}
+function renderJadwal() {
+  const today = todayDay();
+  document.getElementById("jadwalDays").innerHTML = DAY_ORDER.map(d => `
+    <button onclick="selectJadwalDay(${d})" aria-pressed="${d === jadwalDay}" class="shrink-0 text-sm h-10 px-3 rounded-lg border font-semibold ${d === jadwalDay ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"}">${DAY_NAMES[d]}${d === today ? " · hari ini" : ""}</button>`).join("");
+  document.getElementById("jadwalTitle").textContent = DAY_NAMES[jadwalDay];
+  document.getElementById("btnEditJadwal").classList.toggle("hidden", jadwalEditing || !jadwal);
+  const form = document.getElementById("jadwalForm");
+  if (!jadwal) {
+    form.innerHTML = `<p class="p-4 text-sm ${jadwalError ? "text-rose-700" : "text-slate-500"}">${jadwalError ? "Gagal memuat jadwal: " + esc(jadwalError) : "Memuat jadwal..."}</p>`;
     return;
   }
-  doSwitchView(v);
+  const areas = jadwal[jadwalDay] || {};
+  const rows = sections().map(name => `
+    <label class="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 border-b border-slate-100">
+      <span class="sm:w-48 shrink-0 text-sm font-semibold text-slate-800">${esc(name)}</span>
+      ${jadwalEditing
+        ? `<input data-area="${esc(name)}" value="${esc(areas[name])}" maxlength="200" placeholder="Nama petugas" class="sm:flex-1 min-w-0 text-sm border border-slate-300 rounded-lg px-3 h-10 focus:ring-2 focus:ring-blue-500 outline-none" />`
+        : `<span class="text-sm ${areas[name] ? "text-slate-800" : "text-slate-500"}">${areas[name] ? esc(areas[name]) : "Belum diisi"}</span>`}
+    </label>`).join("");
+  form.innerHTML = rows + (jadwalEditing ? `
+    <div class="p-4 flex justify-end gap-2">
+      <button type="button" onclick="cancelJadwal()" class="text-sm px-4 h-10 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Batal</button>
+      <button id="btnSaveJadwal" type="submit" class="text-sm px-4 h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Simpan Jadwal</button>
+    </div>` : "");
+}
+function selectJadwalDay(day) {
+  if (jadwalEditing && !confirm("Perubahan jadwal yang belum disimpan akan hilang. Lanjutkan?")) return;
+  jadwalEditing = false;
+  jadwalDay = day;
+  renderJadwal();
+}
+function editJadwal() {
+  askAdmin("Ubah Jadwal", () => { jadwalEditing = true; renderJadwal(); });
+}
+function cancelJadwal() {
+  jadwalEditing = false;
+  renderJadwal();
+}
+async function saveJadwal() {
+  const areas = {};
+  document.querySelectorAll("#jadwalForm [data-area]").forEach(input => {
+    if (input.value.trim()) areas[input.dataset.area] = input.value.trim();
+  });
+  const btn = document.getElementById("btnSaveJadwal");
+  btn.disabled = true;
+  try {
+    const res = await gasPost("saveSchedule", { day: jadwalDay, areas }, adminPw());
+    if (!res.ok) { toast("Gagal menyimpan jadwal: " + (res.error || ""), "rose"); return; }
+    jadwal = res.result.schedule;
+    jadwalEditing = false;
+    renderJadwal();
+    toast(`Jadwal ${DAY_NAMES[jadwalDay]} disimpan.`, "emerald");
+  } catch (err) {
+    toast("Perhatian: gagal terhubung ke server.", "rose");
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 const LOCK_ICON = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Diproteksi PIN"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
@@ -3293,6 +3404,7 @@ async function refreshFromServer(opts = {}) {
   if (!kelolaView.classList.contains("hidden") && !kelolaView.contains(document.activeElement)) {
     renderKelola();
   }
+  if (!document.getElementById("view-jadwal").classList.contains("hidden")) loadJadwal();
   lastFullRefresh = Date.now();
   return true;
 }
