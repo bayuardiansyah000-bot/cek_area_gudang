@@ -53,12 +53,7 @@
   .tab-active .tab-icon { background: #dbeafe; color: #1d4ed8; }
   .nav-active { background: #eff6ff; color: #1d4ed8; }
   .nav-active .tab-icon { background: #dbeafe; color: #1d4ed8; }
-  .laporan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
-  .lap-section { grid-column: span var(--lap-span, 1) / span var(--lap-span, 1); }
-  @media (max-width: 1023px) {
-    .laporan-grid { grid-template-columns: 1fr; }
-    .lap-section { grid-column: 1 / -1 !important; }
-  }
+  body > div > img { display: inline; }
   @keyframes pulseDot { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.7; } }
   .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
   @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -116,13 +111,6 @@
           </span> Riwayat
         </button>
         <button data-nav="rekap" onclick="switchView('rekap')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
-          <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
-            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>
-            </svg>
-          </span> Rekap
-        </button>
-        <button data-nav="laporan" onclick="switchView('laporan')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
           <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
             <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>
@@ -231,14 +219,19 @@
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Export Excel
         </button>
+        <button id="btnDownloadLaporan" onclick="downloadLaporanPng()" class="text-sm bg-blue-600 hover:bg-blue-700 text-white px-4 h-10 rounded-lg font-semibold">Download PNG</button>
       </div>
     </div>
-    <div id="rekapSummary"></div>
-    <section class="bg-white rounded-2xl border border-slate-200 p-4">
-      <h3 class="font-bold text-sm">Per Bagian & Lantai</h3>
-      <p id="rekapTableNote" class="text-[11px] text-slate-500 mt-0.5 mb-3"></p>
-      <div id="rekapTable" class="overflow-x-auto"></div>
-    </section>
+    <div id="rekapReport" class="space-y-4">
+      <div id="rekapSummary"></div>
+      <section class="bg-white rounded-2xl border border-slate-200 p-4">
+        <h3 class="font-bold text-sm">Per Bagian & Lantai</h3>
+        <p id="rekapTableNote" class="text-[11px] text-slate-500 mt-0.5 mb-3"></p>
+        <div id="rekapTable" class="overflow-x-auto"></div>
+      </section>
+      <div id="rekapFokus"></div>
+      <div id="rekapItems"></div>
+    </div>
     <section class="bg-white rounded-2xl border border-slate-200 p-4">
       <h3 class="font-bold text-sm">Daftar Temuan (NG)</h3>
       <p class="text-[11px] text-slate-500 mt-0.5 mb-3">Satu baris per barang/item yang bermasalah. Yang belum diperbaiki tampil paling atas.</p>
@@ -247,14 +240,6 @@
   </div>
 
   <!-- ============ KELOLA ============ -->
-  <!-- ============ LAPORAN ============ -->
-  <div id="view-laporan" class="hidden space-y-4">
-    <div class="flex items-center justify-end">
-      <button id="btnDownloadLaporan" onclick="downloadLaporanJpg()" class="text-xs bg-blue-600 text-white px-3 py-2 rounded-lg font-semibold hover:bg-blue-700 shadow-sm">Download Laporan</button>
-    </div>
-    <div id="laporanList" class="space-y-4"></div>
-  </div>
-
   <div id="view-kelola" class="hidden space-y-4">
     <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
       <b>Mode Kelola Checklist</b><br>
@@ -295,7 +280,7 @@
 
     <section class="bg-white rounded-2xl border border-rose-300 p-4 space-y-2">
       <h3 class="font-bold text-sm text-rose-700">Clean Data</h3>
-      <p class="text-xs text-slate-600">Hapus <b>semua riwayat cek</b>, catatan perbaikan, dan foto. Bagian, item checklist, dan PIN tetap ada. Tindakan ini <b>tidak bisa dibatalkan</b>, jadi Export CSV di tab Rekap dulu bila perlu arsip.</p>
+      <p class="text-xs text-slate-600">Hapus <b>semua riwayat cek</b>, catatan perbaikan, dan foto. Bagian, item checklist, dan PIN tetap ada. Tindakan ini <b>tidak bisa dibatalkan</b>, jadi Export Excel di tab Laporan dulu bila perlu arsip.</p>
       <div class="flex items-center justify-between gap-2">
         <span id="cleanDataInfo" class="text-[11px] text-slate-500"></span>
         <button id="btnCleanData" onclick="cleanAllLogs()" class="text-sm bg-rose-600 hover:bg-rose-700 text-white px-4 h-10 rounded-lg font-semibold shrink-0">Hapus Semua Riwayat</button>
@@ -350,7 +335,7 @@
 </main>
 
 <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30 pb-[env(safe-area-inset-bottom)]">
-  <div class="grid grid-cols-6">
+  <div class="grid grid-cols-5">
     <button data-nav="cek" onclick="switchView('cek')" class="py-2.5 flex flex-col items-center gap-0.5 tab-active nav-active relative">
       <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center relative">
         <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -369,14 +354,6 @@
       <span class="text-[11px] font-semibold">Riwayat</span>
     </button>
     <button data-nav="rekap" onclick="switchView('rekap')" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
-      <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center bg-slate-100">
-        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>
-        </svg>
-      </div>
-      <span class="text-[11px] font-semibold">Rekap</span>
-    </button>
-    <button data-nav="laporan" onclick="switchView('laporan')" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
       <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center bg-slate-100">
         <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>
@@ -996,169 +973,11 @@ function renderSide() {
   }
 }
 
-/* ============ LAPORAN ============ */
-function renderLaporan() {
-  const el = document.getElementById("laporanList");
-  const today = todayStr();
-  const combos = getAllCombos();
-  const bySection = {};
-  combos.forEach(c => {
-    if (!bySection[c.section]) bySection[c.section] = [];
-    bySection[c.section].push(c.floor);
-  });
-
-  function todayLog(sec, fl) {
-    const logs = data.logs
-      .filter(l => l.section === sec && Number(l.floor) === Number(fl) && logDateStr(l.time) === today)
-      .sort((a, b) => new Date(b.time) - new Date(a.time));
-    if (!logs.length) return null;
-    const merged = {};
-    const order = [];
-    logs.forEach((l, li) => (l.items || []).forEach((it, ii) => {
-      if (!it) return;
-      const id = String(it.id || ("__log" + li + "_item" + ii));
-      if (!merged[id]) order.push(id);
-      merged[id] = it;
-    }));
-    return Object.assign({}, logs[0], { items: order.map(id => merged[id]) });
-  }
-  function filledCount(log) {
-    if (!log) return 0;
-    // Log versi baru menyimpan array items; log lama menyimpan objek values.
-    if (Array.isArray(log.items) && log.items.length) {
-      return log.items.filter(it => it && it.val).length;
-    }
-    if (log.values && typeof log.values === "object") {
-      return Object.keys(log.values).map(k => log.values[k]).filter(v => v).length;
-    }
-    return 0;
-  }
-
-  let grandTotal = 0;
-  let grandDone = 0;
-  let sectionsHtml = "";
-  const focus = [];
-  const firstRowSections = ["B2B", "Inbound", "Housekeeping"];
-  const sectionNames = Object.keys(bySection).sort((a, b) => {
-    const ia = firstRowSections.indexOf(a);
-    const ib = firstRowSections.indexOf(b);
-    if (ia >= 0 || ib >= 0) {
-      if (ia < 0) return 1;
-      if (ib < 0) return -1;
-      return ia - ib;
-    }
-    return a.localeCompare(b);
-  });
-
-  sectionNames.forEach(sec => {
-    let secTotal = 0;
-    let secDone = 0;
-    let secFloorsDone = 0;
-    const floorCount = bySection[sec].length;
-    const span = Math.max(1, Math.min(3, floorCount));
-
-    const cards = bySection[sec].sort((a, b) => a - b).map(fl => {
-      const total = floorItems(sec, fl).length;
-      const done = Math.min(filledCount(todayLog(sec, fl)), total);
-      const progress = Math.max(0, total - done);
-      const pct = total ? Math.round((done / total) * 100) : 0;
-      const complete = total > 0 && progress === 0;
-      secTotal += total;
-      secDone += done;
-      if (complete) secFloorsDone++;
-      else focus.push({ section: sec, floor: fl, progress });
-
-      return `
-        <div class="rounded-xl border border-slate-200 border-t-2 ${complete ? 'border-t-emerald-400' : 'border-t-amber-400'} bg-slate-50/40 px-2.5 py-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-slate-700">Lantai ${fl}</span>
-            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${complete ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${complete ? 'SELESAI' : 'PROGRES'}</span>
-          </div>
-          <div class="grid grid-cols-3 divide-x divide-slate-200 mt-2">
-            <div class="text-center"><div class="text-[8px] font-bold uppercase text-slate-400">Total</div><div class="text-sm font-bold text-slate-800">${total}</div></div>
-            <div class="text-center"><div class="text-[8px] font-bold uppercase text-slate-400">Selesai</div><div class="text-sm font-bold text-emerald-600">${done}</div></div>
-            <div class="text-center"><div class="text-[8px] font-bold uppercase text-slate-400">On prog</div><div class="text-sm font-bold ${progress > 0 ? 'text-amber-600' : 'text-slate-400'}">${progress}</div></div>
-          </div>
-          <div class="h-1 bg-slate-200 rounded-full mt-2 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
-        </div>`;
-    }).join("");
-
-    const secPct = secTotal ? Math.round((secDone / secTotal) * 100) : 0;
-    const secComplete = secTotal > 0 && secFloorsDone === floorCount;
-    sectionsHtml += `
-      <div class="lap-section bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" style="--lap-span:${span};">
-        <div class="px-3 py-2.5 border-b border-slate-100">
-          <div class="flex items-start justify-between gap-2">
-            <span class="text-[11px] font-bold text-slate-800 leading-tight break-words min-w-0">${esc(sec)}</span>
-            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 ${secComplete ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${secComplete ? 'SELESAI' : 'PROGRES'}</span>
-          </div>
-          <div class="flex items-center gap-2 mt-2">
-            <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full rounded-full ${secComplete ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${secPct}%"></div>
-            </div>
-            <span class="text-[9px] font-bold text-slate-500 whitespace-nowrap">${secDone}/${secTotal}</span>
-          </div>
-        </div>
-        <div class="p-2.5" style="display:grid;grid-template-columns:repeat(${span},minmax(0,1fr));gap:8px;">${cards}</div>
-      </div>`;
-
-    grandTotal += secTotal;
-    grandDone += secDone;
-  });
-
-  const sisa = Math.max(0, grandTotal - grandDone);
-  const pct = grandTotal ? Math.round((grandDone / grandTotal) * 100) : 0;
-  const openNg = data.logs
-    .filter(l => l && logDateStr(l.time) === today)
-    .reduce((n, l) => {
-      if (Array.isArray(l.items) && l.items.length) {
-        return n + l.items.filter(it => it && it.val === "NG" && it.repairStatus !== "SELESAI").length;
-      }
-      return n + (l.hasIssue ? (Number(l.ngCount) || 0) : 0);
-    }, 0);
-
-  const head = `
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 lg:p-5">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Laporan harian</div>
-          <h2 class="text-lg font-bold text-slate-800 mt-0.5">${fmtDateLabel(today)}</h2>
-        </div>
-        <div class="text-right">
-          <div class="text-2xl font-bold text-slate-800 leading-none">${grandDone}<span class="text-sm font-semibold text-slate-400"> / ${grandTotal} item</span></div>
-          <div class="text-[10px] text-slate-500 mt-1">${pct}% checklist terisi</div>
-        </div>
-      </div>
-      <div class="h-2 bg-slate-100 rounded-full mt-3 overflow-hidden">
-        <div class="h-full bg-blue-600 rounded-full" style="width:${pct}%"></div>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-        <div class="rounded-xl bg-slate-50 px-3 py-2"><div class="text-[9px] font-bold uppercase tracking-wide text-slate-400">Total checklist</div><div class="text-lg font-bold text-slate-800">${grandTotal}</div></div>
-        <div class="rounded-xl bg-emerald-50 px-3 py-2"><div class="text-[9px] font-bold uppercase tracking-wide text-emerald-600">Selesai</div><div class="text-lg font-bold text-emerald-700">${grandDone}</div></div>
-        <div class="rounded-xl bg-amber-50 px-3 py-2"><div class="text-[9px] font-bold uppercase tracking-wide text-amber-600">On progress</div><div class="text-lg font-bold text-amber-700">${sisa}</div></div>
-        <div class="rounded-xl bg-rose-50 px-3 py-2"><div class="text-[9px] font-bold uppercase tracking-wide text-rose-600">NG belum selesai</div><div class="text-lg font-bold text-rose-700">${openNg}</div></div>      </div>
-    </div>`;
-
-  const footer = `
-    <div class="rounded-xl bg-slate-800 text-slate-200 px-4 py-2.5 text-[11px] flex flex-wrap items-center gap-x-4 gap-y-1">
-      <span class="font-bold text-white uppercase tracking-wide">Fokus hari ini</span>
-      ${focus.length
-        ? focus.slice(0, 4).map(f => `<span>${esc(f.section)} L${f.floor}: ${f.progress} item tersisa</span>`).join("")
-        : `<span>Semua lantai selesai hari ini.</span>`}
-      <span class="ml-auto text-slate-400">Data per ${fmtTime(new Date())}</span>
-    </div>`;
-
-  const bodyHtml = sectionsHtml
-    ? `<div class="laporan-grid">${sectionsHtml}</div>`
-    : `<p class="text-center text-xs text-slate-400 py-6">Belum ada checklist dikonfigurasi.</p>`;
-  el.innerHTML = head + bodyHtml + footer;
-}
-
 /* ============ DAFTAR ITEM UNTUK FILE DOWNLOAD ============ */
 const CHECK_TYPE_GROUPS = [
-  { label: "Saklar Lampu", pattern: /^saklar\s*lampu/i, strip: /^saklar\s*lampu\s*/i, rename: [[/mushola/i, null]] },
+  { label: "Saklar Lampu", pattern: /^saklar\s*lampu(?!.*mushola)/i, strip: /^saklar\s*lampu\s*/i },
   {
-    label: "Stop Kontak Listrik", pattern: /^stop\s*kontak/i, strip: /^stop\s*kontak\s*(listrik\s*)?/i,
+    label: "Stop Kontak Listrik", pattern: /^stop\s*kontak(?!.*mushola)/i, strip: /^stop\s*kontak\s*(listrik\s*)?/i,
     rename: [[/^kipas/i, "Kipas Angin"]],
   },
   {
@@ -1175,138 +994,108 @@ const CHECK_TYPE_GROUPS = [
     ],
   },
 ];
-function buildLaporanCekListHtml_() {
-  function namaFromLabel_(label) {
-    const text = String(label || "").trim();
-    const parts = text.split("·").map(s => s.trim()).filter(Boolean);
-    if (parts.length >= 3) return parts.slice(2).join(" · ");
-    if (parts.length === 2) return parts[1];
-    return text;
-  }
-
-  const masterNama = {};
-  Object.keys(data.checklists || {}).forEach(sec => {
-    (data.checklists[sec] || []).forEach(it => {
-      if (it && it.id) masterNama[it.id] = namaFromLabel_(it.label || it.id);
-    });
-  });
-
-  const today = todayStr();
-  const latest = {};
-  (data.logs || []).forEach(l => {
-    if (!l || logDateStr(l.time) !== today) return;
-    const key = String(l.section || "") + "|" + Number(l.floor || 0);
-    if (!latest[key] || new Date(l.time) > new Date(latest[key].time)) latest[key] = l;
-  });
-
-  const seen = Object.create(null);
-  const names = [];
-  Object.keys(latest).forEach(k => {
-    ((latest[k] && latest[k].items) || []).forEach(it => {
-      if (!it || !it.val) return;
-      const nama = masterNama[it.id] || namaFromLabel_(it.label || it.id);
-      const key = nama.toLowerCase();
-      if (!key || seen[key]) return;
-      seen[key] = true;
-      names.push(nama);
-    });
-  });
-  names.sort((a, b) => a.localeCompare(b));
-
-  const cellHtml = n => `
-    <div class="rounded-lg bg-slate-50 px-1.5 py-1 text-[9px] leading-tight text-slate-700 break-words">${esc(n)}</div>`;
-
-  const groups = CHECK_TYPE_GROUPS.map(g => ({ label: g.label, names: [], seen: new Set() }));
-  names.forEach(nama => {
-    const original = nama.trim();
-    let index = CHECK_TYPE_GROUPS.findIndex(g => g.pattern && g.pattern.test(original));
+function itemName(label) {
+  const parts = String(label || "").split("·").map(s => s.trim()).filter(Boolean);
+  if (parts.length >= 3) return parts.slice(2).join(" · ");
+  return parts[parts.length - 1] || "";
+}
+function groupCheckedItems(items) {
+  const masterLabels = new Map(Object.values(data.checklists).flat().map(it => [it.id, it.label]));
+  const groups = CHECK_TYPE_GROUPS.map(g => ({ label: g.label, total: 0, counts: new Map() }));
+  items.forEach(it => {
+    const name = itemName(masterLabels.get(it.id) || it.label || it.id);
+    let index = CHECK_TYPE_GROUPS.findIndex(g => g.pattern && g.pattern.test(name));
     if (index === -1) index = groups.length - 1;
+    const group = groups[index];
+    group.total++;
     const { strip, rename = [] } = CHECK_TYPE_GROUPS[index];
-    const short = strip ? original.replace(strip, "").replace(/^\((.*)\)$/, "$1").trim() : original;
+    const short = strip ? name.replace(strip, "").replace(/^\((.*)\)$/, "$1").trim() : name;
     if (!short) return;
     const rule = rename.find(([match]) => match.test(short));
-    if (rule && rule[1] === null) return;
     const shown = rule ? rule[1] : short.charAt(0).toUpperCase() + short.slice(1);
-    const group = groups[index];
-    if (group.seen.has(shown.toLowerCase())) return;
-    group.seen.add(shown.toLowerCase());
-    group.names.push(shown);
+    group.counts.set(shown, (group.counts.get(shown) || 0) + 1);
   });
-  groups.forEach(g => g.names.sort((a, b) => a.localeCompare(b)));
-  const totalNames = groups.reduce((n, g) => n + g.names.length, 0);
-
-  const body = names.length
-    ? groups.filter(g => g.names.length).map(g => `
-        <div class="mt-3">
-          <div class="flex items-center gap-2 mb-1.5">
-            <span class="text-[11px] font-bold text-slate-800">${esc(g.label)}</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${g.names.length}</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;align-items:stretch;">${g.names.map(cellHtml).join("")}</div>
-        </div>`).join("")
-    : `<div class="mt-2 text-[11px] font-semibold text-slate-500">Belum ada item yang dicek hari ini.</div>`;
-
+  return groups
+    .filter(g => g.total)
+    .map(g => ({ label: g.label, total: g.total, names: [...g.counts].sort(([a], [b]) => a.localeCompare(b)) }));
+}
+function fokusHtml(stats, isToday) {
+  const rest = stats.sections.flatMap(s => s.floors).filter(f => f.target > f.done);
   return `
-    <div id="laporanCetakRingkasan" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 lg:p-5">
-      <div class="flex flex-wrap items-end justify-between gap-2 border-b border-slate-100 pb-2.5">
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Keterangan pengecekan</div>
-          <h3 class="text-sm font-bold text-slate-800 mt-0.5">Semua item yang dicek hari ini</h3>
-        </div>
-        <span class="text-[10px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700">${totalNames} nama</span>
-      </div>
-      ${body}
+    <div class="rounded-xl bg-slate-800 text-slate-200 px-4 py-3 text-xs flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span class="font-bold text-white uppercase tracking-wide">${isToday ? "Fokus hari ini" : "Belum selesai"}</span>
+      ${rest.length
+        ? rest.map(f => `<span>${esc(f.section)} L${f.floor}: ${f.target - f.done} item tersisa</span>`).join("")
+        : `<span>Semua lantai selesai${isToday ? " hari ini" : ""}.</span>`}
+      <span class="ml-auto text-slate-400">Data per ${fmtTime(new Date())}</span>
     </div>`;
 }
+function checkedItemsHtml(items) {
+  const groups = groupCheckedItems(items);
+  const nameTotal = groups.reduce((n, g) => n + g.names.length, 0);
+  return `
+    <section class="bg-white rounded-2xl border border-slate-200 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-widest text-slate-500">Keterangan pengecekan</div>
+          <h3 class="text-sm font-bold text-slate-800 mt-0.5">Semua item yang dicek</h3>
+        </div>
+        <span class="text-xs font-bold px-2 py-1 rounded-md bg-slate-100 text-slate-700">${nameTotal} nama · ${items.length} item</span>
+      </div>
+      ${groups.length ? groups.map(g => `
+        <div class="mt-3" data-check-group>
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="text-xs font-bold text-slate-800">${esc(g.label)}</span>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${g.total}</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-1.5">
+            ${g.names.map(([name, count]) => `
+              <div class="rounded-lg bg-slate-50 px-2 py-1.5 text-[11px] leading-snug text-slate-700 flex items-center justify-between gap-2">
+                <span class="min-w-0 break-words">${esc(name)}</span>
+                <b class="shrink-0 tabular-nums text-slate-900">${count}</b>
+              </div>`).join("")}
+          </div>
+        </div>`).join("") : `<div class="mt-2 text-xs text-slate-500">Belum ada item yang dicek.</div>`}
+    </section>`;
+}
 
-/* ============ DOWNLOAD LAPORAN JPG ============ */
-async function downloadLaporanJpg() {
-  const el = document.getElementById("laporanList");
-  const btn = document.getElementById("btnDownloadLaporan");
-  if (!el || !el.innerHTML.trim()) {
-    toast("Belum ada laporan untuk diunduh.", "amber");
-    return;
-  }
+const REPORT_WIDTH = 1100;
+async function downloadLaporanPng() {
   if (typeof html2canvas !== "function") {
     toast("Library download belum termuat. Periksa koneksi internet.", "rose");
     return;
   }
-
-  const label = btn ? btn.textContent : "";
-  let ringkasanNode = null;
-  if (btn) { btn.disabled = true; btn.textContent = "Menyiapkan..."; }
+  const btn = document.getElementById("btnDownloadLaporan");
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Menyiapkan...";
   try {
-    renderLaporan();
-    const oldRingkasan = document.getElementById("laporanCetakRingkasan");
-    if (oldRingkasan && oldRingkasan.parentNode) oldRingkasan.parentNode.removeChild(oldRingkasan);
-    el.insertAdjacentHTML("beforeend", buildLaporanCekListHtml_());
-    ringkasanNode = document.getElementById("laporanCetakRingkasan");
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
-
-    const captureWidth = Math.max(el.scrollWidth, el.offsetWidth || 0);
-    const captureHeight = Math.max(el.scrollHeight, el.offsetHeight || 0);
-    const canvas = await html2canvas(el, {
-      backgroundColor: "#ffffff",
+    renderRekap();
+    await document.fonts.ready;
+    const canvas = await html2canvas(document.getElementById("rekapReport"), {
+      backgroundColor: "#f1f5f9",
       scale: 2,
       useCORS: true,
       logging: false,
-      width: captureWidth,
-      height: captureHeight,
-      windowWidth: Math.max(document.documentElement.scrollWidth || 0, captureWidth)
+      windowWidth: REPORT_WIDTH,
+      onclone: (doc, el) => {
+        doc.body.replaceChildren(el);
+        doc.head.insertAdjacentHTML("beforeend", "<style>* { font-variant-numeric: normal !important; }</style>");
+        el.style.cssText = `width:${REPORT_WIDTH}px;padding:20px;`;
+      },
     });
-    const url = canvas.toDataURL("image/jpeg", 0.92);
     const a = document.createElement("a");
-    a.href = url;
-    a.download = `laporan-cek-area-${todayStr()}.jpg`;
+    a.href = canvas.toDataURL("image/png");
+    a.download = `laporan-cek-area-${rekapRange().from}.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     toast("Laporan berhasil diunduh.", "emerald");
   } catch (err) {
-    toast("Gagal membuat JPG: " + (err.message || "unknown error"), "rose");
+    toast("Gagal membuat PNG: " + (err.message || "unknown error"), "rose");
   } finally {
-    if (ringkasanNode && ringkasanNode.parentNode) ringkasanNode.parentNode.removeChild(ringkasanNode);
-    if (btn) { btn.disabled = false; btn.textContent = label; }
+    btn.disabled = false;
+    btn.textContent = label;
   }
 }
 
@@ -1335,7 +1124,7 @@ function animateIn(el) {
   Motion.animate(el, { opacity: [0, 1], y: [8, 0] }, { duration: 0.22, ease: "easeOut" });
 }
 function doSwitchView(v) {
-  ["cek","riwayat","rekap","laporan","kelola","jadwal"].forEach(n => {
+  ["cek","riwayat","rekap","kelola","jadwal"].forEach(n => {
     document.getElementById("view-" + n).classList.toggle("hidden", n !== v);
     if (n === v) animateIn(document.getElementById("view-" + n));
     document.querySelectorAll(`[data-nav="${n}"]`).forEach(btn => {
@@ -1346,7 +1135,6 @@ function doSwitchView(v) {
   });
   if (v === "riwayat") { expandedLogId = null; renderRiwayat(); }
   if (v === "rekap") renderRekap();
-  if (v === "laporan") renderLaporan();
   if (v === "kelola") renderKelola();
   if (v === "jadwal") { jadwalEditing = false; jadwalDay = todayDay(); renderJadwal(); loadJadwal(); }
   window.scrollTo({ top: 0 });
@@ -1876,7 +1664,6 @@ async function saveRepair() {
     renderRiwayat();
     renderAll();
     if (!document.getElementById("view-rekap").classList.contains("hidden")) renderRekap();
-    if (!document.getElementById("view-laporan").classList.contains("hidden")) renderLaporan();
   } catch (err) {
     toast("Perhatian: gagal menyimpan perbaikan. Periksa koneksi internet.", "rose");
   } finally {
@@ -3026,6 +2813,7 @@ function rekapStats(from, to) {
 
   const seen = new Set();
   const findings = [];
+  const checkedItems = [];
   logs.forEach(l => {
     const row = rowFor(l.section, Number(l.floor));
     const day = logDateStr(l.time);
@@ -3035,6 +2823,7 @@ function rekapStats(from, to) {
       if (seen.has(key)) return;
       seen.add(key);
       row.checked++;
+      checkedItems.push(it);
       if (it.val === "NG") {
         row.ng++;
         const repairs = Array.isArray(it.repairs) ? it.repairs : [];
@@ -3061,7 +2850,7 @@ function rekapStats(from, to) {
     });
   const all = [...rows.values()];
   return {
-    logs, days, sections, findings,
+    logs, days, sections, findings, checkedItems,
     target: sum(all, "target"), done: sum(all, "done"), ok: sum(all, "ok"), ng: sum(all, "ng"),
     open: findings.filter(f => !f.repaired).length,
   };
@@ -3147,6 +2936,9 @@ function renderRekap() {
         </tbody>
       </table>`
     : `<div class="text-xs text-slate-500">Belum ada checklist dikonfigurasi.</div>`;
+
+  document.getElementById("rekapFokus").innerHTML = fokusHtml(stats, from === todayStr());
+  document.getElementById("rekapItems").innerHTML = checkedItemsHtml(stats.checkedItems);
 
   const findings = [...stats.findings].sort((a, b) =>
     (a.repaired - b.repaired) || (new Date(b.item.time || b.log.time) - new Date(a.item.time || a.log.time)));
@@ -3425,9 +3217,6 @@ async function refreshFromServer(opts = {}) {
   }
   if (!document.getElementById("view-rekap").classList.contains("hidden")) {
     renderRekap();
-  }
-  if (!document.getElementById("view-laporan").classList.contains("hidden")) {
-    renderLaporan();
   }
   const kelolaView = document.getElementById("view-kelola");
   if (!kelolaView.classList.contains("hidden") && !kelolaView.contains(document.activeElement)) {
