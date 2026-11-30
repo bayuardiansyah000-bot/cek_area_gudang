@@ -1,0 +1,62 @@
+  <div id="view-panduan" class="hidden space-y-4">
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200">
+        <h2 class="font-bold text-slate-800">Cara Mengisi Checklist Area</h2>
+        <p class="text-xs text-slate-500">Ikuti 5 langkah ini di tab Cek.</p>
+      </div>
+      <ol class="divide-y divide-slate-100">
+        <li class="px-4 py-4 flex gap-3">
+          <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm grid place-items-center shrink-0" aria-hidden="true">1</span>
+          <div class="min-w-0">
+            <h3 class="font-bold text-slate-800">Pilih bagian dan lantai</h3>
+            <p class="text-sm text-slate-600 mt-0.5">Tekan bagian Anda, lalu tekan lantai yang dicek. Kalau diminta, masukkan PIN bagian.</p>
+          </div>
+        </li>
+        <li class="px-4 py-4 flex gap-3">
+          <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm grid place-items-center shrink-0" aria-hidden="true">2</span>
+          <div class="min-w-0">
+            <h3 class="font-bold text-slate-800">Isi nama dan area kerja</h3>
+            <p class="text-sm text-slate-600 mt-0.5">Isi dulu sebelum mengambil foto, karena nama Anda tercetak di foto.</p>
+          </div>
+        </li>
+        <li class="px-4 py-4 flex gap-3">
+          <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm grid place-items-center shrink-0" aria-hidden="true">3</span>
+          <div class="min-w-0">
+            <h3 class="font-bold text-slate-800">Foto item yang dicek</h3>
+            <p class="text-sm text-slate-600 mt-0.5">Tekan tombol kamera
+              <span class="inline-grid align-middle w-7 h-7 rounded-lg border border-slate-300 text-slate-500 place-items-center">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </span>
+              di item tersebut. Setiap item wajib ada fotonya.</p>
+          </div>
+        </li>
+        <li class="px-4 py-4 flex gap-3">
+          <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm grid place-items-center shrink-0" aria-hidden="true">4</span>
+          <div class="min-w-0 flex-1">
+            <h3 class="font-bold text-slate-800">Tekan OK atau NG</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+              <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <div class="font-bold text-sm text-emerald-800">OK = kondisi baik</div>
+                <p class="text-sm text-slate-700 mt-0.5">Langsung tersimpan sendiri dan hilang dari daftar.</p>
+              </div>
+              <div class="rounded-xl border border-rose-200 bg-rose-50 p-3">
+                <div class="font-bold text-sm text-rose-800">NG = ada masalah</div>
+                <p class="text-sm text-slate-700 mt-0.5">Tulis masalahnya di <b>Catatan / Temuan</b>, lalu tekan <b>Simpan Hasil Pengecekan</b>.</p>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">Setelah tombol Simpan ditekan, nama dan area dikosongkan. Isi lagi kalau masih ada item.</p>
+          </div>
+        </li>
+        <li class="px-4 py-4 flex gap-3">
+          <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm grid place-items-center shrink-0" aria-hidden="true">5</span>
+          <div class="min-w-0">
+            <h3 class="font-bold text-slate-800">Lanjutkan sampai selesai</h3>
+            <p class="text-sm text-slate-600 mt-0.5">Cek semua item sampai lantai bertanda
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">SELESAI</span>, lalu lanjut ke lantai berikutnya.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="px-4 py-3 bg-amber-50 border-t border-amber-200 text-sm text-amber-900"><b>Salah isi?</b> Buka tab Riwayat, tekan hasil cek Anda, lalu tekan Revisi Hasil Cek.</div>
+    </section>
+    <button onclick="switchView('cek')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl">Mulai Cek</button>
+  </div>
