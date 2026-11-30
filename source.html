@@ -1433,9 +1433,9 @@ function renderJadwal() {
   form.innerHTML = `
     <div id="jadwalRows">${(entries.length ? entries : [{}]).map(jadwalRow).join("")}</div>
     <div class="p-4 flex flex-wrap gap-2">
-      <button type="button" onclick="addJadwalRow()" class="text-sm px-4 h-10 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">+ Tambah Petugas</button>
-      <button type="button" onclick="cancelJadwal()" class="ml-auto text-sm px-4 h-10 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Batal</button>
-      <button id="btnSaveJadwal" type="submit" class="text-sm px-4 h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Simpan</button>
+      <button type="button" onclick="addJadwalRow()" class="w-full sm:w-auto text-sm px-4 h-10 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">+ Tambah Petugas</button>
+      <button type="button" onclick="cancelJadwal()" class="flex-1 sm:flex-none sm:ml-auto text-sm px-4 h-10 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Batal</button>
+      <button id="btnSaveJadwal" type="submit" class="flex-1 sm:flex-none text-sm px-4 h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Simpan</button>
     </div>`;
 }
 function jadwalRow(entry) {
