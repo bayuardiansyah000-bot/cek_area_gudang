@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>CRA · Cek Area Kerja</title>
+<meta name="theme-color" content="#ffffff" />
+<link rel="icon" href="/assets/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="/app.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/motion@14.14.0/dist/motion.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+
+<header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+  <div class="h-1 bg-brand"></div>
+  <div class="w-full max-w-[1800px] mx-auto px-4 lg:px-6 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <img src="/assets/logo.png" alt="CRA" width="288" height="153" class="h-8 w-auto shrink-0" />
+      <div class="min-w-0 border-l border-slate-200 pl-3">
+        <h1 class="font-bold text-base leading-tight truncate text-slate-900">Cek Area Kerja</h1>
+        <p class="text-xs text-slate-500 truncate">Bagian · Lantai · Area</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 shrink-0">
+      <div class="hidden sm:block text-right">
+        <div id="clock" class="font-mono text-sm text-slate-800 tabular-nums"></div>
+        <div class="text-[11px] text-slate-500">Waktu setempat</div>
+      </div>
+      <button onclick="lockAll()" aria-label="Kunci semua bagian dan keluar admin" class="h-10 inline-flex items-center gap-1.5 text-sm border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 rounded-lg font-semibold transition">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <span class="hidden sm:inline">Lock</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="w-full max-w-[1800px] mx-auto px-4 lg:px-6 py-5 pb-28 lg:pb-6 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_300px] gap-4 lg:gap-5 items-start">
+
+  <!-- ============ SIDEBAR (desktop) ============ -->
+  <aside class="hidden lg:block sticky top-20 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2">
+      <div class="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Menu</div>
+      <nav class="space-y-1">
+        <button data-nav="cek" onclick="switchView('cek')" class="tab-active nav-active w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-left">
+          <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+          </span> Cek
+        </button>
+        <button data-nav="riwayat" onclick="switchView('riwayat')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>
+            </svg>
+          </span> Riwayat
+        </button>
+        <button data-nav="rekap" onclick="switchView('rekap')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>
+            </svg>
+          </span> Laporan
+        </button>
+        <button data-nav="kelola" onclick="switchView('kelola')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>
+            </svg>
+          </span> Kelola
+        </button>
+        <button data-nav="jadwal" onclick="switchView('jadwal')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>
+            </svg>
+          </span> Jadwal
+        </button>
+      </nav>
+    </div>
+  </aside>
+
+  <section class="min-w-0 space-y-4">
+
+{{views/cek.html}}
+{{views/riwayat.html}}
+{{views/laporan.html}}
+{{views/kelola.html}}
+{{views/jadwal.html}}
+
+  </section>
+
+  <!-- ============ SIDEBAR KANAN ============ -->
+  <aside class="order-3 lg:order-none space-y-4">
+    <div id="sideActivity" class="bg-white text-slate-800 rounded-2xl p-4 border border-slate-200"></div>
+  </aside>
+</main>
+
+<nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30 pb-[env(safe-area-inset-bottom)]">
+  <div class="grid grid-cols-5">
+    <button data-nav="cek" onclick="switchView('cek')" class="py-2.5 flex flex-col items-center gap-0.5 tab-active nav-active relative">
+      <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center relative">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span id="navBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center pulse-dot">0</span>
+      </div>
+      <span class="text-[11px] font-semibold">Cek</span>
+    </button>
+    <button data-nav="riwayat" onclick="switchView('riwayat')" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center bg-slate-100">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>
+        </svg>
+      </div>
+      <span class="text-[11px] font-semibold">Riwayat</span>
+    </button>
+    <button data-nav="rekap" onclick="switchView('rekap')" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center bg-slate-100">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>
+        </svg>
+      </div>
+      <span class="text-[11px] font-semibold">Laporan</span>
+    </button>
+    <button data-nav="kelola" onclick="switchView('kelola')" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center bg-slate-100">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>
+        </svg>
+      </div>
+      <span class="text-[11px] font-semibold">Kelola</span>
+    </button>
+    <button data-nav="jadwal" onclick="switchView('jadwal')" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <div class="tab-icon w-8 h-8 rounded-lg grid place-items-center bg-slate-100">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>
+        </svg>
+      </div>
+      <span class="text-[11px] font-semibold">Jadwal</span>
+    </button>
+  </div>
+</nav>
+
+{{views/modals.html}}
+</body>
+</html>

@@ -1,0 +1,35 @@
+@media (max-width: 639px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+h1, h2, h3 { font-family: Outfit, "Work Sans", system-ui, sans-serif; }
+:focus-visible { outline: 2px solid #1c1c1a; outline-offset: 2px; }
+button, label[for], label:has(input[type="file"]) { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+.row-ok { background: #f0fdf4; }
+.row-ng { background: #fef2f2; }
+.row-na { background: #f8fafc; }
+.tab-active { color: #2563eb; }
+.tab-active .tab-icon { background: #dbeafe; color: #1d4ed8; }
+.nav-active { background: #eff6ff; color: #1d4ed8; }
+.nav-active .tab-icon { background: #dbeafe; color: #1d4ed8; }
+body > div > img { display: inline; }
+@keyframes pulseDot { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.7; } }
+.pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+@keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.slide-down { animation: slideDown 0.3s ease-out; }
+@keyframes expand { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.expand { animation: expand 0.2s ease-out; }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+#pinModal, #itemModal, #repairModal { animation: fadeIn 0.18s ease-out; }
+#pinModal > div, #itemModal > div, #repairModal > div { animation: popIn 0.22s ease-out; }
+[data-nav], [data-nav] .tab-icon, button { transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.12s; }
+button:active:not(:disabled) { transform: scale(0.97); }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
