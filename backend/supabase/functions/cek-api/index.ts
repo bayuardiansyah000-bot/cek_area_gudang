@@ -537,39 +537,40 @@ async function uploadPhoto(p: any): Promise<any> {
   return { thumbUrl: publicUrl, viewUrl: publicUrl, fileId: path };
 }
 
-type Schedule = Record<string, { name: string; part: string }[]>;
+type Roster = { people: { name: string; part: string }[]; perDay: number; days: number[]; start: string };
 
-async function readSchedule(): Promise<Schedule> {
+async function readRoster(): Promise<Roster> {
   const rows = query<any[]>(
-    await db.from("app_settings").select("value").eq("key", "jadwal_bersama").limit(1),
+    await db.from("app_settings").select("value").eq("key", "petugas_bersama").limit(1),
     "Gagal membaca jadwal",
   );
-  return rows[0] ? JSON.parse(rows[0].value) : {};
+  return rows[0] ? JSON.parse(rows[0].value) : { people: [], perDay: 1, days: [1, 2, 3, 4, 5, 6], start: wibDate(isoNow()) };
 }
 
-async function writeSchedule(schedule: Schedule): Promise<void> {
+async function saveRoster(p: any): Promise<any> {
+  await requireAdmin(p.password);
+  if (!Array.isArray(p.people) || p.people.length > 100) throw new Error("Daftar petugas tidak valid.");
+  const people = p.people.map((e: any) => ({ name: str(e?.name), part: str(e?.part) }));
+  if (people.some((e: any) => !e.name || e.name.length > 60 || e.part.length > 60)) {
+    throw new Error("Nama petugas wajib diisi. Nama dan bagian maksimal 60 karakter.");
+  }
+  if (!Number.isInteger(p.perDay) || p.perDay < 1 || p.perDay > 100) throw new Error("Petugas per hari harus 1 sampai 100.");
+  if (!Array.isArray(p.days) || !p.days.length || p.days.some((d: any) => !Number.isInteger(d) || d < 0 || d > 6)) {
+    throw new Error("Hari pengecekan tidak valid.");
+  }
+  const days = [...new Set<number>(p.days)].sort();
+  const old = await readRoster();
+  const sameRotation = people.length === old.people.length && p.perDay === old.perDay && days.join() === old.days.join();
+  const roster: Roster = { people, perDay: p.perDay, days, start: sameRotation ? old.start : wibDate(isoNow()) };
   query(
     await db.from("app_settings").upsert({
-      key: "jadwal_bersama",
-      value: JSON.stringify(schedule),
+      key: "petugas_bersama",
+      value: JSON.stringify(roster),
       updated_at: isoNow(),
     }),
     "Gagal menyimpan jadwal",
   );
-}
-
-async function saveSchedule(p: any): Promise<any> {
-  await requireAdmin(p.password);
-  if (!Number.isInteger(p.day) || p.day < 0 || p.day > 6) throw new Error("Hari jadwal tidak valid.");
-  if (!Array.isArray(p.entries) || p.entries.length > 100) throw new Error("Isi jadwal tidak valid.");
-  const entries = p.entries.map((e: any) => ({ name: str(e?.name), part: str(e?.part) }));
-  if (entries.some((e: any) => !e.name || e.name.length > 60 || e.part.length > 60)) {
-    throw new Error("Nama petugas wajib diisi. Nama dan bagian maksimal 60 karakter.");
-  }
-  const schedule = await readSchedule();
-  schedule[p.day] = entries;
-  await writeSchedule(schedule);
-  return { schedule };
+  return { roster };
 }
 
 async function saveSection(p: any): Promise<any> {
@@ -716,10 +717,10 @@ async function handle(action: string, payload: any, password: string): Promise<a
       return changeAdminPassword({ ...payload, password });
     case "purgeLogs":
       return purgeLogs({ ...payload, password });
-    case "getSchedule":
-      return { schedule: await readSchedule() };
-    case "saveSchedule":
-      return saveSchedule({ ...payload, password });
+    case "getRoster":
+      return { roster: await readRoster() };
+    case "saveRoster":
+      return saveRoster({ ...payload, password });
     default:
       throw new Error("Action tidak dikenal: " + action);
   }

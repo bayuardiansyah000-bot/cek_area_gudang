@@ -313,14 +313,13 @@
   </div>
 
   <div id="view-jadwal" class="hidden space-y-4">
-    <div id="jadwalDays" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
     <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
       <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <h2 class="font-bold text-slate-800">Pengecekan Bersama — <span id="jadwalTitle"></span></h2>
-          <p class="text-xs text-slate-500">Jadwal petugas, berulang setiap minggu.</p>
+          <h2 class="font-bold text-slate-800">Jadwal Pengecekan Bersama</h2>
+          <p class="text-xs text-slate-500">Petugas digilir otomatis sesuai urutan nama.</p>
         </div>
-        <button id="btnEditJadwal" onclick="editJadwal()" class="text-sm bg-blue-600 text-white px-4 h-10 rounded-lg font-semibold hover:bg-blue-700 shrink-0">Ubah</button>
+        <button id="btnEditJadwal" onclick="editJadwal()" class="text-sm bg-blue-600 text-white px-4 h-10 rounded-lg font-semibold hover:bg-blue-700 shrink-0">Atur Petugas</button>
       </div>
       <form id="jadwalForm" onsubmit="event.preventDefault(); saveJadwal()"></form>
       <datalist id="jadwalParts"></datalist>
@@ -651,7 +650,7 @@ const realtimeClient = BACKEND === "supabase" && window.supabase && SUPABASE_URL
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
 const changesChannel = realtimeClient ? realtimeClient.channel("cekarea-changes") : null;
-const WRITE_ACTIONS = new Set(["addLog", "updateLog", "addRepair", "saveSection", "deleteSection", "saveItem", "deleteItem", "purgeLogs", "saveSchedule"]);
+const WRITE_ACTIONS = new Set(["addLog", "updateLog", "addRepair", "saveSection", "deleteSection", "saveItem", "deleteItem", "purgeLogs", "saveRoster"]);
 function announceChange() {
   if (!changesChannel) return;
   changesChannel.send({ type: "broadcast", event: "changed", payload: {} }).catch(err => console.warn("Gagal mengirim sinyal realtime:", err));
@@ -1138,7 +1137,7 @@ function doSwitchView(v) {
   if (v === "riwayat") { expandedLogId = null; renderRiwayat(); }
   if (v === "rekap") renderRekap();
   if (v === "kelola") renderKelola();
-  if (v === "jadwal") { jadwalEditing = false; jadwalDay = todayDay(); renderJadwal(); loadJadwal(); }
+  if (v === "jadwal") { jadwalEditing = false; renderJadwal(); loadJadwal(); }
   window.scrollTo({ top: 0 });
 }
 function askAdmin(title, onUnlocked) {
@@ -1179,16 +1178,31 @@ const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 let jadwal = null;
 let jadwalError = "";
-let jadwalDay = 1;
 let jadwalEditing = false;
-function todayDay() {
-  return new Date(todayStr() + "T00:00:00Z").getUTCDay();
+const JADWAL_RANGE_DAYS = 14;
+function rotateRoster(roster, from, rangeDays) {
+  const { people, perDay, days, start } = roster;
+  const size = Math.min(perDay, people.length);
+  const schedule = [];
+  if (!size || !days.length) return schedule;
+  const date = new Date(start + "T00:00:00Z");
+  const end = new Date(from + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate() + rangeDays);
+  for (let turn = 0; date < end; date.setUTCDate(date.getUTCDate() + 1)) {
+    if (!days.includes(date.getUTCDay())) continue;
+    const dateStr = date.toISOString().slice(0, 10);
+    if (dateStr >= from) {
+      schedule.push({ date: dateStr, people: Array.from({ length: size }, (_, i) => people[(turn * size + i) % people.length]) });
+    }
+    turn++;
+  }
+  return schedule;
 }
 async function loadJadwal() {
   try {
-    const res = await gasPost("getSchedule", {});
+    const res = await gasPost("getRoster", {});
     if (!res.ok) throw new Error(res.error || "Server menolak permintaan.");
-    jadwal = res.result.schedule;
+    jadwal = res.result.roster;
     jadwalError = "";
   } catch (err) {
     jadwalError = err.message || "Periksa koneksi internet.";
@@ -1196,32 +1210,44 @@ async function loadJadwal() {
   if (!jadwalEditing) renderJadwal();
 }
 function renderJadwal() {
-  const today = todayDay();
-  document.getElementById("jadwalDays").innerHTML = DAY_ORDER.map(d => `
-    <button onclick="selectJadwalDay(${d})" aria-pressed="${d === jadwalDay}" class="shrink-0 text-sm h-10 px-3 rounded-lg border font-semibold ${d === jadwalDay ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"}">${DAY_NAMES[d]}${d === today ? " · hari ini" : ""}</button>`).join("");
-  document.getElementById("jadwalTitle").textContent = DAY_NAMES[jadwalDay];
   document.getElementById("btnEditJadwal").classList.toggle("hidden", jadwalEditing || !jadwal);
   const form = document.getElementById("jadwalForm");
   if (!jadwal) {
     form.innerHTML = `<p class="p-4 text-sm ${jadwalError ? "text-rose-700" : "text-slate-500"}">${jadwalError ? "Gagal memuat jadwal: " + esc(jadwalError) : "Memuat jadwal..."}</p>`;
     return;
   }
-  const entries = jadwal[jadwalDay] || [];
   if (!jadwalEditing) {
-    form.innerHTML = entries.length
-      ? entries.map(e => `
-        <div class="px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-100">
-          <span class="min-w-0 break-words text-sm font-semibold text-slate-800">${esc(e.name)}</span>
-          <span class="min-w-0 break-words text-right text-sm text-slate-600">${esc(e.part) || "-"}</span>
+    const today = todayStr();
+    const schedule = rotateRoster(jadwal, today, JADWAL_RANGE_DAYS);
+    form.innerHTML = schedule.length
+      ? schedule.map(({ date, people }) => `
+        <div data-jadwal-date="${date}" class="px-4 py-3 border-b border-slate-100 ${date === today ? "bg-blue-50" : ""}">
+          <div class="text-xs font-bold ${date === today ? "text-blue-700" : "text-slate-500"}">${esc(fmtDateLabel(date))}${date === today ? " · hari ini" : ""}</div>
+          ${people.map(p => `
+            <div class="mt-1 flex items-center justify-between gap-3">
+              <span class="min-w-0 break-words text-sm font-semibold text-slate-800">${esc(p.name)}</span>
+              <span class="min-w-0 break-words text-right text-sm text-slate-600">${esc(p.part) || "-"}</span>
+            </div>`).join("")}
         </div>`).join("")
-      : `<p class="p-4 text-sm text-slate-500">Belum ada petugas di hari ${DAY_NAMES[jadwalDay]}.</p>`;
+      : `<p class="p-4 text-sm text-slate-500">Belum ada petugas. Klik <b>Atur Petugas</b> untuk mengisi nama.</p>`;
     return;
   }
   document.getElementById("jadwalParts").innerHTML = sections()
     .filter(name => name !== "Pengecekan Bersama")
     .map(name => `<option value="${esc(name)}"></option>`).join("");
   form.innerHTML = `
-    <div id="jadwalRows">${(entries.length ? entries : [{}]).map(jadwalRow).join("")}</div>
+    <div class="p-4 space-y-3 border-b border-slate-100">
+      <label class="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700">Petugas per hari
+        <input id="jadwalPerDay" type="number" inputmode="numeric" min="1" max="100" required value="${jadwal.perDay}" class="w-20 text-sm border border-slate-300 rounded-lg px-3 h-10 focus:ring-2 focus:ring-blue-500 outline-none" />
+      </label>
+      <fieldset>
+        <legend class="text-sm font-semibold text-slate-700 mb-1.5">Hari pengecekan</legend>
+        <div class="flex flex-wrap gap-x-4">
+          ${DAY_ORDER.map(d => `<label class="h-10 flex items-center gap-1.5 text-sm text-slate-700"><input type="checkbox" name="jadwalDay" value="${d}" ${jadwal.days.includes(d) ? "checked" : ""} class="w-4 h-4" />${DAY_NAMES[d]}</label>`).join("")}
+        </div>
+      </fieldset>
+    </div>
+    <div id="jadwalRows">${(jadwal.people.length ? jadwal.people : [{}]).map(jadwalRow).join("")}</div>
     <div class="p-4 flex flex-wrap gap-2">
       <button type="button" onclick="addJadwalRow()" class="w-full sm:w-auto text-sm px-4 h-10 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">+ Tambah Petugas</button>
       <button type="button" onclick="cancelJadwal()" class="flex-1 sm:flex-none sm:ml-auto text-sm px-4 h-10 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Batal</button>
@@ -1244,37 +1270,34 @@ function addJadwalRow() {
   rows.insertAdjacentHTML("beforeend", jadwalRow({}));
   rows.lastElementChild.querySelector("input").focus();
 }
-function selectJadwalDay(day) {
-  if (jadwalEditing && !confirm("Perubahan jadwal yang belum disimpan akan hilang. Lanjutkan?")) return;
-  jadwalEditing = false;
-  jadwalDay = day;
-  renderJadwal();
-}
 function editJadwal() {
-  askAdmin("Ubah Jadwal", () => { jadwalEditing = true; renderJadwal(); });
+  askAdmin("Atur Petugas", () => { jadwalEditing = true; renderJadwal(); });
 }
 function cancelJadwal() {
   jadwalEditing = false;
   renderJadwal();
 }
 async function saveJadwal() {
-  const entries = [];
+  const people = [];
   for (const row of document.querySelectorAll("[data-jadwal-row]")) {
     const nameEl = row.querySelector('[data-field="name"]');
     const name = nameEl.value.trim();
     const part = row.querySelector('[data-field="part"]').value.trim();
     if (!name && part) { toast("Nama petugas belum diisi.", "amber"); nameEl.focus(); return; }
-    if (name) entries.push({ name, part });
+    if (name) people.push({ name, part });
   }
+  const perDay = Number(document.getElementById("jadwalPerDay").value);
+  const days = [...document.querySelectorAll('[name="jadwalDay"]:checked')].map(el => Number(el.value));
+  if (!days.length) { toast("Pilih minimal satu hari pengecekan.", "amber"); return; }
   const btn = document.getElementById("btnSaveJadwal");
   btn.disabled = true;
   try {
-    const res = await gasPost("saveSchedule", { day: jadwalDay, entries }, adminPw());
+    const res = await gasPost("saveRoster", { people, perDay, days }, adminPw());
     if (!res.ok) { toast("Gagal menyimpan jadwal: " + (res.error || ""), "rose"); return; }
-    jadwal = res.result.schedule;
+    jadwal = res.result.roster;
     jadwalEditing = false;
     renderJadwal();
-    toast(`Jadwal ${DAY_NAMES[jadwalDay]} disimpan.`, "emerald");
+    toast("Jadwal disimpan.", "emerald");
   } catch (err) {
     toast("Perhatian: gagal terhubung ke server.", "rose");
   } finally {
