@@ -159,13 +159,13 @@ dashboard Vercel.
 
 Buka URL Vercel, lalu cek:
 
-1. Tab `Cek`, `Riwayat`, `Rekap`, `Laporan`, `Kelola` tampil.
+1. Tab `Cek`, `Riwayat`, `Laporan`, `Kelola`, `Jadwal` tampil.
 2. Pilih bagian + lantai, isi area/petugas, simpan sebagian item.
 3. Item tersimpan hilang dari daftar `Cek`.
 4. Buka `Riwayat` → detail → `Catat Perbaikan` pada item NG.
 5. Foto bisa diunggah.
 6. Tunggu ±60 detik, polling meta tidak error.
-7. `Download Laporan` menghasilkan JPG.
+7. `Download PNG` di tab Laporan menghasilkan PNG.
 
 ---
 
