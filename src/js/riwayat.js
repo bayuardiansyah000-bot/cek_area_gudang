@@ -6,16 +6,16 @@ function renderRiwayat() {
 
   const el = document.getElementById("riwayatList");
   if (logs.length === 0) {
-    el.innerHTML = `<div class="text-xs text-slate-500 text-center py-8 bg-white rounded-xl border border-dashed border-slate-300">
+    morph(el, `<div class="text-xs text-slate-500 text-center py-8 bg-white rounded-xl border border-dashed border-slate-300">
       Belum ada riwayat${filterDate ? ' di tanggal ini' : ''}.
-    </div>`;
+    </div>`);
     return;
   }
 
   const groups = {};
   logs.forEach(l => { const d = logDateStr(l.time); if (!d) return; (groups[d] = groups[d] || []).push(l); });
 
-  el.innerHTML = Object.entries(groups).map(([date, items]) => {
+  morph(el, Object.entries(groups).map(([date, items]) => {
     const dateLabel = fmtDateLabel(date);
     const ngTotal = items.reduce((s, x) => s + (x.ngCount || 0), 0);
     return `
@@ -28,7 +28,7 @@ function renderRiwayat() {
           ${items.map(l => {
             const isOpen = expandedLogId === l.id;
             return `
-              <div class="bg-white border border-slate-200 rounded-xl overflow-hidden transition ${isOpen ? 'ring-2 ring-blue-300 shadow-md' : ''}">
+              <div id="log-${esc(l.id)}" class="bg-white border border-slate-200 rounded-xl overflow-hidden transition ${isOpen ? 'ring-2 ring-blue-300 shadow-md' : ''}">
                 <button data-id="${l.id}" onclick="toggleLogDetail(this.dataset.id)" class="w-full text-left p-3 hover:bg-slate-50 transition">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex-1 min-w-0">
@@ -53,7 +53,7 @@ function renderRiwayat() {
           }).join("")}
         </div>
       </div>`;
-  }).join("");
+  }).join(""));
 }
 function toggleLogDetail(id) {
   expandedLogId = (expandedLogId === id) ? null : id;
@@ -122,7 +122,7 @@ function renderLogDetail(l) {
             <div class="font-semibold text-slate-700">${esc(r.officer || "-")}</div>
             <div class="text-[10px] text-slate-500">${fmtDateTime(r.time)}</div>
           </div>
-          ${r.photo && r.photo.thumb ? `<img src="${esc(r.photo.thumb)}" data-url="${esc(r.photo.view || r.photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.style.display='none'" class="w-8 h-8 rounded object-cover border border-slate-300 cursor-pointer shrink-0" title="Lihat foto perbaikan">` : ""}
+          ${r.photo && r.photo.thumb ? `<img src="${esc(r.photo.thumb)}" data-url="${esc(r.photo.view || r.photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" class="w-8 h-8 rounded object-cover border border-slate-300 cursor-pointer shrink-0" title="Lihat foto perbaikan">` : ""}
         </div>
         <div class="text-[11px] text-slate-700 mt-1 leading-snug">${esc(r.note || "")}</div>
         ${r.logOkId ? `<button data-logok="${esc(r.logOkId)}" onclick="viewLogById(this.dataset.logok)" class="mt-1 text-[10px] font-semibold text-blue-700 underline">Lihat cek ulang</button>` : ""}
@@ -136,7 +136,7 @@ function renderLogDetail(l) {
             ${showItemMeta ? `<div class="text-[10px] opacity-70">${showItemArea ? `${esc(it.area || "-")} · ` : ""}${esc(it.officer || "-")} · ${fmtTime(it.time, {hour:"2-digit", minute:"2-digit"})}</div>` : ""}
             ${it.val === "NG" && it.note ? `<div class="text-[10px] italic opacity-80">"${esc(it.note)}"</div>` : ""}
           </div>
-          ${it.photo && it.photo.thumb ? `<img src="${esc(it.photo.thumb)}" data-url="${esc(it.photo.view)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.style.display='none'" class="w-7 h-7 rounded object-cover border border-slate-300 cursor-pointer shrink-0" title="Lihat foto">` : ""}
+          ${it.photo && it.photo.thumb ? `<img src="${esc(it.photo.thumb)}" data-url="${esc(it.photo.view)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" class="w-7 h-7 rounded object-cover border border-slate-300 cursor-pointer shrink-0" title="Lihat foto">` : ""}
           ${isNg ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold text-white ${isDone ? "bg-emerald-600" : "bg-amber-500"} shrink-0">${isDone ? "SELESAI" : "BELUM DIPERBAIKI"}</span>` : ""}
           <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white ${s.badge} shrink-0">${it.val}</span>
         </div>

@@ -23,6 +23,12 @@ body > div > img { display: inline; }
 .slide-down { animation: slideDown 0.3s ease-out; }
 @keyframes expand { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .expand { animation: expand 0.2s ease-out; }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+#pinModal, #itemModal, #repairModal { animation: fadeIn 0.18s ease-out; }
+#pinModal > div, #itemModal > div, #repairModal > div { animation: popIn 0.22s ease-out; }
+[data-nav], [data-nav] .tab-icon, button { transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.12s; }
+button:active:not(:disabled) { transform: scale(0.97); }
 
 @tailwind base;
 @tailwind components;

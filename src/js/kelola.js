@@ -12,8 +12,12 @@ function kelolaFilterRow(label, values, selected, onclick) {
       ${[0, ...values].map(v => `<button onclick="${onclick}(${v})" aria-pressed="${v === selected}" class="shrink-0 text-sm h-10 px-3 rounded-lg border font-semibold ${v === selected ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"}">${v ? `${label} ${v}` : `Semua ${label}`}</button>`).join("")}
     </div>`;
 }
-function selectKelolaFloor(floor) { kelolaFloor = floor; renderKelola(); }
-function selectKelolaRuko(ruko) { kelolaRuko = ruko; renderKelola(); }
+function renderKelolaAnimated() {
+  renderKelola();
+  animateIn(document.getElementById("kelolaItems"));
+}
+function selectKelolaFloor(floor) { kelolaFloor = floor; renderKelolaAnimated(); }
+function selectKelolaRuko(ruko) { kelolaRuko = ruko; renderKelolaAnimated(); }
 function renderKelola() {
   document.getElementById("cleanDataInfo").textContent = `${data.logs.length} riwayat tersimpan`;
 
@@ -22,7 +26,7 @@ function renderKelola() {
   if (!kelolaSection && names.length) kelolaSection = names[0];
   if (kelolaSection && !data.checklists[kelolaSection]) kelolaSection = names[0] || null;
 
-  el.innerHTML = names.map(n => {
+  morph(el, names.map(n => {
     const active = n === kelolaSection;
     const count = getItems(n).length;
     const locked = data.pinSections[n] ? LOCK_ICON : '';
@@ -32,7 +36,7 @@ function renderKelola() {
         <div class="font-bold text-sm flex items-center gap-1 ${active ? 'text-blue-700' : 'text-slate-800'}">${locked}${esc(n)}</div>
         <div class="text-[11px] text-slate-500 mt-1">${count} item</div>
       </button>`;
-  }).join("");
+  }).join(""));
 
   document.getElementById("btnEditSection").classList.toggle("hidden", !kelolaSection);
   document.getElementById("btnDelSection").classList.toggle("hidden", !kelolaSection);
@@ -70,8 +74,8 @@ function renderKelola() {
   const allItems = getItems(kelolaSection);
   const rukos = [...new Set(allItems.flatMap(itemRukos))].sort((a, b) => a - b);
   if (!rukos.includes(kelolaRuko)) kelolaRuko = 0;
-  filtersEl.innerHTML = kelolaFilterRow("Lantai", [1, 2, 3], kelolaFloor, "selectKelolaFloor")
-    + (rukos.length ? kelolaFilterRow("Ruko", rukos, kelolaRuko, "selectKelolaRuko") : "");
+  morph(filtersEl, kelolaFilterRow("Lantai", [1, 2, 3], kelolaFloor, "selectKelolaFloor")
+    + (rukos.length ? kelolaFilterRow("Ruko", rukos, kelolaRuko, "selectKelolaRuko") : ""));
   const rukoOrder = item => itemRukos(item)[0] ?? Infinity;
   const items = allItems
     .filter(item => (!kelolaFloor || itemFloors(item).includes(kelolaFloor)) && (!kelolaRuko || itemRukos(item).includes(kelolaRuko)))
@@ -84,21 +88,21 @@ function renderKelola() {
   subEl.textContent = `${shownCount} item · Item tanpa lantai otomatis Lantai 1`;
 
   if (allItems.length && items.length === 0) {
-    itemsEl.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm">Tidak ada item untuk pilihan ini.</div>`;
+    morph(itemsEl, `<div class="text-center text-slate-500 py-8 text-sm">Tidak ada item untuk pilihan ini.</div>`);
     return;
   }
   if (items.length === 0) {
-    itemsEl.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm">Belum ada item.<br>Klik <b>+ Tambah Item</b> di atas.</div>`;
+    morph(itemsEl, `<div class="text-center text-slate-500 py-8 text-sm">Belum ada item.<br>Klik <b>+ Tambah Item</b> di atas.</div>`);
     return;
   }
-  itemsEl.innerHTML = items.map(item => {
+  morph(itemsEl, items.map(item => {
     const floors = itemFloors(item);
     const chips = [1,2,3].map(f => floors.includes(f)
       ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold">L${f}</span>`
       : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 font-medium">L${f}</span>`
     ).join(" ");
     return `
-      <div class="px-4 py-3 flex items-start justify-between gap-2">
+      <div id="kelola-${esc(item.id)}" class="px-4 py-3 flex items-start justify-between gap-2">
         <div class="flex-1 min-w-0">
           <div class="text-sm text-slate-800">${esc(item.label)}</div>
           <div class="flex gap-1 mt-1">${chips}</div>
@@ -110,9 +114,9 @@ function renderKelola() {
             class="text-xs bg-rose-50 text-rose-700 border border-rose-200 px-2 py-1 rounded-lg hover:bg-rose-100">Hapus</button>
         </div>
       </div>`;
-  }).join("");
+  }).join(""));
 }
-function selectKelolaSection(n) { kelolaSection = n; kelolaFloor = 0; kelolaRuko = 0; renderKelola(); }
+function selectKelolaSection(n) { kelolaSection = n; kelolaFloor = 0; kelolaRuko = 0; renderKelolaAnimated(); }
 async function addSection() {
   const name = prompt("Nama bagian baru:");
   if (!name) return;

@@ -39,7 +39,8 @@ if (backend === 'supabase') {
 const read = file => fs.readFileSync(path.join(src, file), 'utf8').replace(/\r\n/g, '\n');
 
 const html = read('index.html').replace(/\{\{(.+?)\}\}\n/g, (_, file) => read(file));
-let js = scripts.map(name => read(`js/${name}.js`)).join('');
+let js = fs.readFileSync(require.resolve('idiomorph/dist/idiomorph.min.js'), 'utf8') + '\n'
+  + scripts.map(name => read(`js/${name}.js`)).join('');
 Object.entries(values).forEach(([key, value]) => {
   if (!js.includes(key)) throw new Error('Placeholder tidak ditemukan: ' + key);
   js = js.split(key).join(value);

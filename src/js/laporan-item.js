@@ -83,17 +83,15 @@ function checkedItemsHtml(items) {
     </section>`;
 }
 
+const HTML2CANVAS_URL = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
 const REPORT_WIDTH = 1100;
 async function downloadLaporanPng() {
-  if (typeof html2canvas !== "function") {
-    toast("Library download belum termuat. Periksa koneksi internet.", "rose");
-    return;
-  }
   const btn = document.getElementById("btnDownloadLaporan");
   const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = "Menyiapkan...";
   try {
+    const html2canvas = await loadLibrary(HTML2CANVAS_URL, "html2canvas");
     renderRekap();
     await document.fonts.ready;
     const canvas = await html2canvas(document.getElementById("rekapReport"), {

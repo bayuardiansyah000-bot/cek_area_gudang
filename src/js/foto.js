@@ -16,7 +16,7 @@ function photoButton(key) {
     return `
       <span class="relative shrink-0">
         <img src="${esc(photo.thumb)}" data-url="${esc(photo.view)}" onclick="openPhotoUrl(this.dataset.url)"
-             onerror="this.style.display='none'" alt="Foto item"
+             onerror="this.remove()" alt="Foto item"
              class="w-10 h-10 rounded-lg object-cover border border-emerald-500 cursor-pointer" title="Lihat foto">
         <button data-key="${esc(key)}" onclick="removePhoto(this.dataset.key)" aria-label="Hapus foto"
                 class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-900 text-white grid place-items-center"

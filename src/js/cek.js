@@ -21,7 +21,7 @@ function renderRevisionBanner() {
   }
   el.classList.remove("hidden");
   el.className = "slide-down rounded-xl bg-blue-50 border-2 border-blue-400 p-3";
-  el.innerHTML = `
+  morph(el, `
     <div class="flex items-start gap-2.5">
       <div class="w-8 h-8 rounded-full bg-blue-200 grid place-items-center shrink-0"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
       <div class="flex-1">
@@ -33,7 +33,7 @@ function renderRevisionBanner() {
         </div>
         <button onclick="cancelRevision()" class="mt-2 text-[11px] bg-white border border-blue-400 text-blue-900 font-semibold px-2.5 py-1 rounded-lg hover:bg-blue-100">Batalkan Revisi</button>
       </div>
-    </div>`;
+    </div>`);
   btn.textContent = "Update Hasil Revisi";
   btn.classList.remove("bg-blue-600","hover:bg-blue-700","shadow-blue-600/30");
   btn.classList.add("bg-amber-600","hover:bg-amber-700","shadow-amber-600/30");
@@ -56,6 +56,7 @@ function doSelectSection(name) {
   if (!floors.includes(currentFloor)) currentFloor = floors[0] || 1;
   loadDraft();
   renderAll();
+  animateIn(document.getElementById("itemList"));
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function selectSection(name) {
@@ -84,6 +85,7 @@ function selectFloor(f) {
   currentFloor = f;
   loadDraft();
   renderAll();
+  animateIn(document.getElementById("itemList"));
 }
 function jumpTo(section, floor) {
   if (!data.checklists[section]) return;
@@ -143,10 +145,12 @@ let autoSaveChain = Promise.resolve();
 function autoSaveKey(section, floor, id) {
   return `${dk(section, floor)}|${id}`;
 }
-function slideOutRow(id) {
+async function slideOutRow(id) {
   const row = [...document.querySelectorAll("#itemList [data-item-row]")].find(el => el.dataset.itemRow === String(id));
-  if (!row || reduceMotion.matches || !window.Motion) return Promise.resolve();
-  return Motion.animate(row, { x: [0, -row.offsetWidth], opacity: [1, 0] }, { duration: 0.28, ease: "easeIn" }).finished;
+  if (!row || reduceMotion.matches || !window.Motion) return;
+  await Motion.animate(row, { x: [0, -row.offsetWidth], opacity: [1, 0] }, { duration: 0.28, ease: "easeIn" }).finished;
+  row.style.overflow = "hidden";
+  await Motion.animate(row, { height: [row.offsetHeight, 0], paddingTop: 0, paddingBottom: 0 }, { duration: 0.18, ease: "easeOut" }).finished;
 }
 async function queueAutoSave(id) {
   const officerEl = document.getElementById("officer");

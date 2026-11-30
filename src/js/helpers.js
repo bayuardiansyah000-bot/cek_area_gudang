@@ -1,4 +1,19 @@
 /* ============ HELPERS ============ */
+function morph(el, html) {
+  Idiomorph.morph(el, html, { morphStyle: "innerHTML" });
+}
+const libraryPromises = {};
+function loadLibrary(url, globalName) {
+  if (window[globalName]) return Promise.resolve(window[globalName]);
+  libraryPromises[url] ||= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.onload = () => resolve(window[globalName]);
+    script.onerror = () => { delete libraryPromises[url]; reject(new Error("Library gagal dimuat. Periksa koneksi internet.")); };
+    document.head.appendChild(script);
+  });
+  return libraryPromises[url];
+}
 function sections() { return Object.keys(data.checklists); }
 function getItems(sec) { return data.checklists[sec] || []; }
 function dk(sec, fl) { return `${sec}::${fl}`; }

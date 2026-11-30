@@ -272,6 +272,9 @@ function toast(msg, color = "emerald") {
   t.className = `fixed top-20 inset-x-0 mx-auto w-fit ${colors[color]} text-white text-sm px-5 py-2.5 rounded-xl shadow-lg z-[70] max-w-[90%] text-center`;
   document.body.appendChild(t);
   animateIn(t);
-  setTimeout(() => t.remove(), 2600);
+  setTimeout(async () => {
+    if (!reduceMotion.matches && window.Motion) await Motion.animate(t, { opacity: 0, y: -8 }, { duration: 0.2 }).finished;
+    t.remove();
+  }, 2600);
 }
 

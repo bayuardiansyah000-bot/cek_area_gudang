@@ -3,8 +3,7 @@ const LOCK_ICON = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="n
 function renderSectionTabs() {
   const el = document.getElementById("sectionTabs");
   const done = getDoneToday();
-  el.innerHTML = "";
-  sections().forEach(name => {
+  morph(el, sections().map(name => {
     const active = name === currentSection;
     const floors = floorsForSection(name);
     const badges = floors.map(f => {
@@ -13,7 +12,7 @@ function renderSectionTabs() {
     }).join("");
     const pendingFloors = floors.filter(f => !done.has(dk(name, f))).length;
     const locked = data.pinSections[name] && !isSectionUnlocked(name);
-    el.innerHTML += `
+    return `
       <button data-sec="${esc(name)}" onclick="selectSection(this.dataset.sec)"
         class="rounded-xl p-3 text-left border-2 transition relative ${active ? 'border-blue-600 bg-blue-50 shadow' : 'border-slate-200 bg-white hover:border-blue-300'}">
         ${pendingFloors > 0 && !locked ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>` : ""}
@@ -22,14 +21,14 @@ function renderSectionTabs() {
         </div>
         <div class="flex flex-wrap gap-1 mt-1.5">${badges}</div>
       </button>`;
-  });
+  }).join(""));
 }
 function renderFloorTabs() {
   const el = document.getElementById("floorTabs");
   const floors = floorsForSection(currentSection);
   const done = getDoneToday();
   el.className = `grid gap-2 ${floors.length === 1 ? 'grid-cols-1' : floors.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`;
-  el.innerHTML = floors.map(f => {
+  morph(el, floors.map(f => {
     const active = f === currentFloor;
     const isDone = done.has(dk(currentSection, f));
     const itemCount = floorItems(currentSection, f).length;
@@ -42,7 +41,7 @@ function renderFloorTabs() {
         </div>
         <div class="text-[11px] text-slate-500 mt-1">${itemCount} item</div>
       </button>`;
-  }).join("");
+  }).join(""));
 }
 function renderSummary() {
   const bar = document.getElementById("summaryBar");
@@ -55,15 +54,15 @@ function renderSummary() {
   const filled = new Set([...savedIds, ...draftIds]).size;
 
   if (total === 0) {
-    bar.innerHTML = `<div class="rounded-xl p-3 border border-dashed border-slate-300 bg-white text-center text-xs text-slate-500">
+    morph(bar, `<div class="rounded-xl p-3 border border-dashed border-slate-300 bg-white text-center text-xs text-slate-500">
       Belum ada item untuk ${esc(currentSection)} Lantai ${currentFloor}.<br>
       <button onclick="switchView('kelola')" class="text-blue-600 underline mt-1">+ Tambah item di tab Kelola</button>
-    </div>`;
+    </div>`);
     return;
   }
 
   const pct = total ? Math.round(filled / total * 100) : 0;
-  bar.innerHTML = `
+  morph(bar, `
     <div class="bg-white border border-slate-200 rounded-xl p-3">
       <div class="flex items-center justify-between mb-1.5">
         <div class="text-xs text-slate-600 font-medium">Progress — ${esc(currentSection)} L${currentFloor}</div>
@@ -72,7 +71,7 @@ function renderSummary() {
       <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
         <div class="h-full ${editingLogId ? 'bg-amber-500' : 'bg-blue-500'} transition-all" style="width:${pct}%"></div>
       </div>
-    </div>`;
+    </div>`);
 }
 function renderItems() {
   const list = document.getElementById("itemList");
@@ -80,10 +79,10 @@ function renderItems() {
   document.getElementById("secTitle").textContent = `${currentSection} · Lantai ${currentFloor}`;
 
   if (items.length === 0) {
-    list.innerHTML = `<div class="text-center text-slate-500 py-12 text-sm">
+    morph(list, `<div class="text-center text-slate-500 py-12 text-sm">
       Belum ada item untuk bagian ini di Lantai ${currentFloor}.<br>
       <button onclick="switchView('kelola')" class="text-blue-600 underline mt-2">Buka tab Kelola →</button>
-    </div>`;
+    </div>`);
     updateResetVisibility();
     return;
   }
@@ -100,26 +99,26 @@ function renderItems() {
     !hiddenIds.has(String(item.id)) && (editingLogId || !autoSavingIds.has(autoSaveKey(currentSection, currentFloor, item.id))));
 
   if (pendingItems.length === 0) {
-    list.innerHTML = `<div class="text-center text-slate-500 py-12 text-sm">
+    morph(list, `<div class="text-center text-slate-500 py-12 text-sm">
       Semua item sudah tersimpan.<br>
       Untuk mengubah hasil, buka tab <b>Riwayat</b> → detail cek → tombol Revisi.
-    </div>`;
+    </div>`);
     updateResetVisibility();
     return;
   }
 
-  list.innerHTML = pendingItems.map(item => {
+  morph(list, pendingItems.map(item => {
     const val = currentValues[item.id] || "";
     const number = items.indexOf(item) + 1;
     return `
-      <div data-item-row="${esc(item.id)}" class="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 ${val ? 'row-' + val.toLowerCase() : ''}">
+      <div id="row-${esc(item.id)}" data-item-row="${esc(item.id)}" class="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 ${val ? 'row-' + val.toLowerCase() : ''}">
         <div class="flex-1 flex gap-2 text-sm text-slate-800">
           <span class="w-6 shrink-0 text-right tabular-nums font-semibold text-slate-400">${number}.</span>
           <span class="min-w-0">${esc(item.label)}${val && !(currentPhotos[item.id] && currentPhotos[item.id].thumb) && uploadingPhotoKey !== item.id ? `<span class="block mt-0.5 text-xs font-semibold text-rose-600">Foto belum ada. Ambil foto dulu supaya bisa tersimpan.</span>` : ""}</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 w-full sm:w-auto pl-8 sm:pl-0">${photoButton(item.id)}${buttons(item.id, val)}</div>
       </div>`;
-  }).join("");
+  }).join(""));
 
   updateResetVisibility();
 }

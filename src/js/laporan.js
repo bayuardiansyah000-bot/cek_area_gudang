@@ -114,7 +114,7 @@ function renderRekap() {
   const followUp = stats.open
     ? `<p class="text-sm text-amber-800 mt-1">${stats.open} item NG belum diperbaiki. Lihat daftar temuan di bawah.</p>`
     : stats.findings.length ? `<p class="text-sm text-emerald-700 mt-1">Semua temuan sudah diperbaiki.</p>` : "";
-  document.getElementById("rekapSummary").innerHTML = `
+  morph(document.getElementById("rekapSummary"), `
     <div class="bg-white rounded-2xl border border-slate-200 p-4">
       <div class="text-[11px] uppercase tracking-widest font-bold text-slate-500">${esc(rekapPeriodLabel(from, to))}</div>
       <p class="text-base text-slate-800 mt-1"><b>${stats.done} dari ${stats.target} item</b> sudah dicek (${pct}%)${remaining ? `, <b class="text-rose-700">${remaining} belum dicek</b>` : ""}.</p>
@@ -127,7 +127,7 @@ function renderRekap() {
         ${tile("NG (temuan)", stats.ng, stats.ng ? "rose" : "slate")}
         ${tile("NG belum diperbaiki", stats.open, stats.open ? "amber" : "slate")}
       </div>
-    </div>`;
+    </div>`);
 
   document.getElementById("rekapTableNote").textContent = "Angka x/y = item yang sudah diisi OK/NG dari jumlah item yang wajib dicek.";
   const toneClass = { done: "text-emerald-700", partial: "text-amber-700", none: "text-rose-700" };
@@ -149,7 +149,7 @@ function renderRekap() {
         </td>
       </tr>`;
   };
-  document.getElementById("rekapTable").innerHTML = stats.sections.length
+  morph(document.getElementById("rekapTable"), stats.sections.length
     ? `<table class="w-full text-xs sm:text-sm">
         <thead>
           <tr class="text-[11px] uppercase tracking-wide text-slate-500">
@@ -167,20 +167,20 @@ function renderRekap() {
           ).join("")}
         </tbody>
       </table>`
-    : `<div class="text-xs text-slate-500">Belum ada checklist dikonfigurasi.</div>`;
+    : `<div class="text-xs text-slate-500">Belum ada checklist dikonfigurasi.</div>`);
 
-  document.getElementById("rekapFokus").innerHTML = fokusHtml(stats, from === todayStr());
-  document.getElementById("rekapItems").innerHTML = checkedItemsHtml(stats.checkedItems);
+  morph(document.getElementById("rekapFokus"), fokusHtml(stats, from === todayStr()));
+  morph(document.getElementById("rekapItems"), checkedItemsHtml(stats.checkedItems));
 
   const findings = [...stats.findings].sort((a, b) =>
     (a.repaired - b.repaired) || (new Date(b.item.time || b.log.time) - new Date(a.item.time || a.log.time)));
-  document.getElementById("rekapTemuan").innerHTML = findings.length
+  morph(document.getElementById("rekapTemuan"), findings.length
     ? findings.map(({ log, item, repaired, lastRepair }) => {
         const note = item.note || log.note || "";
         const photo = item.photo && item.photo.thumb ? item.photo : null;
         return `
           <div class="rounded-xl border ${repaired ? "border-slate-200" : "border-amber-300 bg-amber-50/50"} p-3 flex gap-3">
-            ${photo ? `<img src="${esc(photo.thumb)}" data-url="${esc(photo.view || photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.style.display='none'" alt="Foto temuan" class="w-14 h-14 rounded-lg object-cover border border-slate-300 cursor-pointer shrink-0">` : ""}
+            ${photo ? `<img src="${esc(photo.thumb)}" data-url="${esc(photo.view || photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" alt="Foto temuan" class="w-14 h-14 rounded-lg object-cover border border-slate-300 cursor-pointer shrink-0">` : ""}
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
                 <div class="font-semibold text-sm text-slate-900 leading-snug">${esc(item.label || "-")}</div>
@@ -193,24 +193,10 @@ function renderRekap() {
             </div>
           </div>`;
       }).join("")
-    : `<div class="text-xs text-slate-500">Tidak ada temuan di periode ini.</div>`;
+    : `<div class="text-xs text-slate-500">Tidak ada temuan di periode ini.</div>`);
 }
 
 const EXCELJS_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
-let excelJsPromise = null;
-function loadExcelJs() {
-  if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
-  if (!excelJsPromise) {
-    excelJsPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = EXCELJS_URL;
-      script.onload = () => resolve(window.ExcelJS);
-      script.onerror = () => { excelJsPromise = null; reject(new Error("Library Excel gagal dimuat. Periksa koneksi internet.")); };
-      document.head.appendChild(script);
-    });
-  }
-  return excelJsPromise;
-}
 const XL = {
   ink: "FF1C1C1A", brand: "FFF52800", white: "FFFFFFFF", border: "FFD6D6D4", muted: "FF55554F",
   okFill: "FFDCFCE7", okText: "FF047857", ngFill: "FFFFE4E6", ngText: "FFBE123C",
@@ -384,7 +370,7 @@ async function exportExcel() {
   btn.disabled = true;
   btn.classList.add("opacity-60");
   try {
-    const ExcelJS = await loadExcelJs();
+    const ExcelJS = await loadLibrary(EXCELJS_URL, "ExcelJS");
     const workbook = await buildExcelWorkbook(ExcelJS, from, to);
     const buffer = await workbook.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));

@@ -54,7 +54,7 @@ function renderPending() {
     banner.classList.remove("hidden");
     banner.className = "slide-down rounded-xl bg-emerald-50 border border-emerald-300 p-3";
     banner.setAttribute("role", "status");
-    banner.innerHTML = `
+    morph(banner, `
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-full bg-emerald-600 text-white grid place-items-center shrink-0">
           <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
@@ -63,14 +63,14 @@ function renderPending() {
           <div class="font-bold text-sm text-emerald-900">Semua checklist hari ini sudah selesai</div>
           <div class="text-xs text-emerald-800 mt-0.5">${total} dari ${total} lantai · ${itemTotal} item sudah dicek · ${fmtDateLabel(todayStr())}</div>
         </div>
-      </div>`;
+      </div>`);
     if (justFinished) toast("Semua checklist hari ini sudah selesai!", "emerald");
     return;
   }
   banner.removeAttribute("role");
   banner.classList.remove("hidden");
   banner.className = "slide-down rounded-xl bg-amber-50 border border-amber-300 p-3";
-  banner.innerHTML = `
+  morph(banner, `
     <div class="flex items-start gap-2.5">
       <div class="hidden sm:grid w-8 h-8 rounded-full bg-amber-200 place-items-center text-lg shrink-0">!</div>
       <div class="flex-1 min-w-0">
@@ -82,7 +82,7 @@ function renderPending() {
             </button>`).join("")}
         </div>
       </div>
-    </div>`;
+    </div>`);
 }
 
 /* ============ SIDEBAR KANAN ============ */
@@ -105,7 +105,7 @@ function renderSide() {
             const repaired = it.repairStatus === "SELESAI";
             return `
               <div class="flex gap-2 rounded-lg bg-rose-50 border border-rose-200 p-2">
-                ${it.photo && it.photo.thumb ? `<img src="${esc(it.photo.thumb)}" data-url="${esc(it.photo.view || it.photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.style.display='none'" alt="Foto temuan" class="w-10 h-10 rounded object-cover border border-rose-300 cursor-pointer shrink-0">` : ""}
+                ${it.photo && it.photo.thumb ? `<img src="${esc(it.photo.thumb)}" data-url="${esc(it.photo.view || it.photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" alt="Foto temuan" class="w-10 h-10 rounded object-cover border border-rose-300 cursor-pointer shrink-0">` : ""}
                 <div class="min-w-0 flex-1">
                   <div class="font-semibold text-rose-800 leading-snug">${esc(it.label || "-")}</div>
                   ${it.note ? `<div class="italic text-rose-700 leading-snug mt-0.5">"${esc(it.note)}"</div>` : ""}
@@ -115,7 +115,7 @@ function renderSide() {
           }).join("")}
         </div>`;
     };
-    activity.innerHTML = `
+    morph(activity, `
       <div class="text-[11px] uppercase tracking-widest text-slate-500 font-bold">Aktivitas</div>
       <div class="mt-2 space-y-2.5 text-xs">
         ${recent.length
@@ -128,7 +128,7 @@ function renderSide() {
                 ${findingsHtml(l)}
               </div>`).join("")
           : `<div class="text-slate-500">Belum ada aktivitas hari ini.</div>`}
-      </div>`;
+      </div>`);
   }
 }
 

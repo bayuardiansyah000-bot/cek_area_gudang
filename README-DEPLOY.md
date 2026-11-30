@@ -105,8 +105,11 @@ C:\Users\MSI-14\Downloads\deploy-vercel
 
 Isinya:
 
-- `source.html` — salinan aplikasi dengan placeholder konfigurasi
-- `build.js` — menyuntikkan env var saat build
+- `src/index.html` — kerangka halaman
+- `src/views/` — isi tiap tab dan modal
+- `src/js/` — logika per fitur, urutan gabungnya di `scripts` pada `build.js`
+- `src/styles.css` dan `tailwind.config.js` — gaya
+- `build.js` — menggabungkan `src` ke `dist`, menjalankan Tailwind, dan menyuntikkan env var
 - `vercel.json` — perintah build statis
 - `package.json`
 - `.env.example`
@@ -125,7 +128,7 @@ Isinya:
 | `SUPABASE_ANON_KEY` | anon public key |
 | `SUPABASE_FUNCTION_URL` | `https://<ref>.supabase.co/functions/v1/cek-api` |
 
-5. Klik **Deploy**. Vercel menjalankan `node build.js` dan menyajikan `index.html`.
+5. Klik **Deploy**. Vercel menjalankan `npm install`, `node build.js`, lalu menyajikan folder `dist`.
 
 ### Cara B — langsung dari folder, tanpa GitHub
 
