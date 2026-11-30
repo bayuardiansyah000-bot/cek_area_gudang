@@ -1,13 +1,18 @@
 // Build statis untuk Vercel.
-// Membaca source.html dan menyuntikkan konfigurasi dari Environment Variables.
+// Menggabungkan folder src ke dist dan menyuntikkan konfigurasi dari Environment Variables.
 // Service role key TIDAK pernah dipakai di sini.
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const root = __dirname;
-const templatePath = path.join(root, 'source.html');
-const outputPath = path.join(root, 'index.html');
+const src = path.join(root, 'src');
+const dist = path.join(root, 'dist');
+const scripts = [
+  'seed', 'state', 'remote', 'auth', 'helpers', 'pending', 'laporan-item', 'navigasi', 'jadwal',
+  'cek-render', 'foto', 'perbaikan', 'cek', 'simpan', 'kelola', 'riwayat', 'laporan', 'init',
+];
 
 const backend = (process.env.BACKEND || 'supabase').trim();
 const values = {
@@ -31,11 +36,21 @@ if (backend === 'supabase') {
   }
 }
 
-let html = fs.readFileSync(templatePath, 'utf8');
+const read = file => fs.readFileSync(path.join(src, file), 'utf8').replace(/\r\n/g, '\n');
+
+const html = read('index.html').replace(/\{\{(.+?)\}\}\n/g, (_, file) => read(file));
+let js = scripts.map(name => read(`js/${name}.js`)).join('');
 Object.entries(values).forEach(([key, value]) => {
-  if (!html.includes(key)) throw new Error('Placeholder tidak ditemukan: ' + key);
-  html = html.split(key).join(value);
+  if (!js.includes(key)) throw new Error('Placeholder tidak ditemukan: ' + key);
+  js = js.split(key).join(value);
 });
 
-fs.writeFileSync(outputPath, html, 'utf8');
-console.log('index.html dibuat dengan BACKEND=' + backend);
+fs.rmSync(dist, { recursive: true, force: true });
+fs.cpSync(path.join(root, 'assets'), path.join(dist, 'assets'), { recursive: true });
+fs.writeFileSync(path.join(dist, 'index.html'), html, 'utf8');
+fs.writeFileSync(path.join(dist, 'app.js'), js, 'utf8');
+execFileSync(process.execPath, [
+  require.resolve('tailwindcss/lib/cli.js'),
+  '-i', path.join(src, 'styles.css'), '-o', path.join(dist, 'app.css'), '--minify',
+], { cwd: root, stdio: 'inherit' });
+console.log('dist dibuat dengan BACKEND=' + backend);

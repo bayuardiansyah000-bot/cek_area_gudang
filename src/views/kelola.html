@@ -1,0 +1,73 @@
+  <!-- ============ KELOLA ============ -->
+  <div id="view-kelola" class="hidden space-y-4">
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
+      <b>Mode Kelola Checklist</b><br>
+      Hanya admin yang bisa masuk ke sini. Perubahan tidak mempengaruhi riwayat lama.
+    </div>
+
+    <!-- KEAMANAN -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <h3 class="font-bold text-sm">Pengaturan Keamanan</h3>
+      <form onsubmit="event.preventDefault(); saveAdminPassword()" class="space-y-2">
+        <div class="text-xs font-semibold text-slate-600">Ganti Password Admin</div>
+        <div class="grid sm:grid-cols-2 gap-2">
+          <label class="block">
+            <span class="text-[11px] text-slate-500">Password baru</span>
+            <input id="adminPwNew" type="password" autocomplete="new-password" minlength="6" maxlength="64" required
+              class="mt-1 w-full text-sm border border-slate-300 rounded-lg px-3 h-10 focus:ring-2 focus:ring-blue-500 outline-none" />
+          </label>
+          <label class="block">
+            <span class="text-[11px] text-slate-500">Ulangi password baru</span>
+            <input id="adminPwConfirm" type="password" autocomplete="new-password" minlength="6" maxlength="64" required
+              class="mt-1 w-full text-sm border border-slate-300 rounded-lg px-3 h-10 focus:ring-2 focus:ring-blue-500 outline-none" />
+          </label>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] text-slate-500">Minimal 6 karakter. Berlaku untuk semua perangkat.</p>
+          <button id="btnAdminPw" type="submit" class="text-sm bg-blue-600 text-white px-4 h-10 rounded-lg font-semibold hover:bg-blue-700 shrink-0">Simpan Password</button>
+        </div>
+      </form>
+      <div>
+        <label class="text-xs font-semibold text-slate-600">PIN per Bagian (opsional)</label>
+        <p class="text-[10px] text-slate-500 mb-2">Kosongkan = tidak diproteksi. Isi = petugas harus masukkan PIN untuk buka bagian ini di tab Cek.</p>
+        <div id="sectionPins" class="space-y-2"></div>
+      </div>
+      <button onclick="lockAll()" class="w-full text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg font-semibold">
+        Lock Sekarang (keluar dari admin & kunci semua bagian)
+      </button>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-rose-300 p-4 space-y-2">
+      <h3 class="font-bold text-sm text-rose-700">Clean Data</h3>
+      <p class="text-xs text-slate-600">Hapus <b>semua riwayat cek</b>, catatan perbaikan, dan foto. Bagian, item checklist, dan PIN tetap ada. Tindakan ini <b>tidak bisa dibatalkan</b>, jadi Export Excel di tab Laporan dulu bila perlu arsip.</p>
+      <div class="flex items-center justify-between gap-2">
+        <span id="cleanDataInfo" class="text-[11px] text-slate-500"></span>
+        <button id="btnCleanData" onclick="cleanAllLogs()" class="text-sm bg-rose-600 hover:bg-rose-700 text-white px-4 h-10 rounded-lg font-semibold shrink-0">Hapus Semua Riwayat</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs font-semibold text-slate-600 uppercase">Pilih Bagian</h2>
+        <div class="flex gap-1.5">
+          <button onclick="addSection()" class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-emerald-700">+ Tambah Bagian</button>
+          <button id="btnEditSection" onclick="renameSection(kelolaSection)" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-blue-700 hidden">Ubah</button>
+          <button id="btnDelSection" onclick="deleteSection(kelolaSection)" class="text-xs bg-rose-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-rose-700 hidden">Hapus</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2" id="kelolaSections"></div>
+    </section>
+
+    <section id="kelolaPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="flex-1 min-w-0">
+          <h2 class="font-bold text-slate-800 truncate">Checklist — <span id="kelolaTitle">—</span></h2>
+          <p class="text-xs text-slate-500" id="kelolaSub">—</p>
+        </div>
+        <button onclick="openItemForm()" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-blue-700 shrink-0">+ Tambah Item</button>
+      </div>
+      <div id="kelolaFilters" class="px-4 py-3 space-y-2 border-b border-slate-200"></div>
+      <div id="kelolaItems" class="divide-y divide-slate-100"></div>
+    </section>
+  </div>
+

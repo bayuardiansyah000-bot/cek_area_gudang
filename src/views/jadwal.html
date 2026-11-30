@@ -1,0 +1,13 @@
+  <div id="view-jadwal" class="hidden space-y-4">
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="font-bold text-slate-800">Jadwal Pengecekan Bersama</h2>
+          <p class="text-xs text-slate-500">Petugas digilir otomatis sesuai urutan nama.</p>
+        </div>
+        <button id="btnEditJadwal" onclick="editJadwal()" class="text-sm bg-blue-600 text-white px-4 h-10 rounded-lg font-semibold hover:bg-blue-700 shrink-0">Atur Petugas</button>
+      </div>
+      <form id="jadwalForm" onsubmit="event.preventDefault(); saveJadwal()"></form>
+      <datalist id="jadwalParts"></datalist>
+    </section>
+  </div>
