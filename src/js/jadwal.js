@@ -25,6 +25,7 @@ function weeklySchedule({ people, start }, floors, from, weeks) {
   const monday = weekStart(from);
   const firstWeek = Math.round((monday - weekStart(start)) / WEEK_MS);
   const turns = people.map(() => 0);
+  const covers = people.map(() => 0);
   const schedule = [];
   let lastPicked = [];
   for (let week = 0; week < firstWeek + weeks; week++) {
@@ -34,12 +35,25 @@ function weeklySchedule({ people, start }, floors, from, weeks) {
       .slice(0, floors.length * JADWAL_MAX_PER_FLOOR);
     picked.forEach(i => turns[i]++);
     lastPicked = picked;
-    if (week < firstWeek) continue;
     const hashOf = text => hashText(`${start}|${week}|${text}`);
-    const floorOrder = floors.map(floor => ({ floor, people: [] })).sort((a, b) => hashOf("lantai" + a.floor) - hashOf("lantai" + b.floor));
+    const floorOrder = floors.map(floor => ({ floor, members: [] })).sort((a, b) => hashOf("lantai" + a.floor) - hashOf("lantai" + b.floor));
     picked
       .sort((a, b) => Boolean(people[b].sundayOff) - Boolean(people[a].sundayOff) || hashOf("orang" + a) - hashOf("orang" + b))
-      .forEach((index, turn) => floorOrder[turn % floorOrder.length].people.push(people[index]));
+      .forEach((index, turn) => floorOrder[turn % floorOrder.length].members.push(index));
+    const substitutes = [];
+    floorOrder.forEach(entry => {
+      entry.people = entry.members.map(index => {
+        if (!people[index].sundayOff) return { person: people[index] };
+        const substitute = people.map((_, i) => i)
+          .filter(i => !people[i].sundayOff && !substitutes.includes(i) && !entry.members.includes(i))
+          .sort((a, b) => picked.includes(a) - picked.includes(b) || covers[a] - covers[b] || rank[a] - rank[b])[0];
+        if (substitute === undefined) return { person: people[index] };
+        substitutes.push(substitute);
+        covers[substitute]++;
+        return { person: people[index], substitute: people[substitute], double: picked.includes(substitute) };
+      });
+    });
+    if (week < firstWeek) continue;
     const weekMonday = monday + (week - firstWeek) * WEEK_MS;
     schedule.push({
       label: weekFormat.formatRange(weekMonday, weekMonday + 6 * DAY_MS),
@@ -89,17 +103,18 @@ function renderJadwal() {
                     <td rowspan="${rowCount}" class="${JADWAL_NO}">${i + 1}</td>
                     <td rowspan="${rowCount}" class="${JADWAL_CELL} px-1 sm:px-2 py-2 text-slate-700 tabular-nums">${esc(week.label)}${i ? "" : `<b class="block text-[11px] text-amber-800">Minggu ini</b>`}</td>`}
                   ${week.floors.map(({ people }) => {
-                    const person = people[row];
+                    const { person, substitute, double } = people[row] || {};
                     return `
                     <td class="${JADWAL_CELL} px-1 sm:px-2 py-1.5 align-top break-words">${person ? `
                       <b class="block text-slate-900">${esc(person.name)}</b>
                       <span class="block text-[11px] text-slate-600">${esc(person.part)}</span>
-                      ${person.sundayOff ? `<span class="block text-[11px] font-semibold text-rose-700">Tidak Minggu</span>` : ""}` : ""}</td>`;
+                      ${person.sundayOff ? `<span class="block text-[11px] font-semibold text-rose-700">${substitute ? `Minggu: ${esc(substitute.name)}${double ? " (rangkap)" : ""}` : "Tidak Minggu"}</span>` : ""}` : ""}</td>`;
                   }).join("")}
                 </tr>`).join("")}
             </tbody>`;
             }).join("")}
           </table>
+          <p class="px-3 py-2 sm:px-0 text-xs text-slate-500"><b>Minggu: nama</b> = pengganti khusus hari Minggu. <b>Rangkap</b> = pengganti juga bertugas di lantai lain.</p>
         </div>`
       : `<p class="p-4 text-sm text-slate-500">Belum ada petugas. Klik <b>Atur Petugas</b> untuk mengisi nama.</p>`;
     return;
@@ -108,7 +123,7 @@ function renderJadwal() {
     .filter(name => name !== JADWAL_SECTION)
     .map(name => `<option value="${esc(name)}"></option>`).join("");
   form.innerHTML = `
-    <p class="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">Bisa tempel banyak nama sekaligus di kolom Nama, satu baris per orang. Contoh: <b>Bayu - Outbound</b>.<br>Centang <b>Tidak Minggu</b> untuk petugas yang tidak boleh kena hari Minggu. Hari Minggunya diisi petugas lain di lantai yang sama.</p>
+    <p class="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">Bisa tempel banyak nama sekaligus di kolom Nama, satu baris per orang. Contoh: <b>Bayu - Outbound</b>.<br>Centang <b>Tidak Minggu</b> untuk petugas yang tidak boleh kena hari Minggu. Sistem menunjuk penggantinya, diutamakan yang tidak bertugas minggu itu.</p>
     <div class="overflow-x-auto sm:p-4">
       <table class="w-full table-fixed sm:table-auto border-collapse text-sm">
         <thead>
