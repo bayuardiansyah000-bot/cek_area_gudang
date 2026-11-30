@@ -23,7 +23,7 @@ function animateIn(el) {
   Motion.animate(el, { opacity: [0, 1], y: [8, 0] }, { duration: 0.22, ease: "easeOut" });
 }
 function doSwitchView(v) {
-  ["cek","riwayat","rekap","kelola","jadwal"].forEach(n => {
+  ["cek","riwayat","rekap","kelola","jadwal","panduan"].forEach(n => {
     document.getElementById("view-" + n).classList.toggle("hidden", n !== v);
     if (n === v) animateIn(document.getElementById("view-" + n));
     document.querySelectorAll(`[data-nav="${n}"]`).forEach(btn => {
