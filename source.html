@@ -978,10 +978,10 @@ function renderSide() {
 
 /* ============ DAFTAR ITEM UNTUK FILE DOWNLOAD ============ */
 const CHECK_TYPE_GROUPS = [
-  { label: "Saklar Lampu", pattern: /^saklar\s*lampu(?!.*mushola)/i, strip: /^saklar\s*lampu\s*/i },
+  { label: "Saklar Lampu", pattern: /^saklar\s*lampu/i, strip: /^saklar\s*lampu\s*/i },
   {
-    label: "Stop Kontak Listrik", pattern: /^stop\s*kontak(?!.*mushola)/i, strip: /^stop\s*kontak\s*(listrik\s*)?/i,
-    rename: [[/^kipas/i, "Kipas Angin"]],
+    label: "Stop Kontak Listrik", pattern: /^stop\s*kontak/i, strip: /^stop\s*kontak\s*(listrik\s*)?/i,
+    rename: [[/mushola/i, "Mushola"], [/^kipas/i, "Kipas Angin"]],
   },
   {
     label: "Lainnya", pattern: null,
@@ -991,7 +991,6 @@ const CHECK_TYPE_GROUPS = [
       [/^pintu\s*balkon/i, "Pintu Balkon"],
       [/^lift/i, "Lift"],
       [/^toilet/i, "Toilet"],
-      [/mushola/i, "Mushola"],
       [/^ruang\s*meeting/i, "Ruang Meeting"],
       [/office/i, "Ruang Office"],
     ],
