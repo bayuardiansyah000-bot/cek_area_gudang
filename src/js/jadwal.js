@@ -2,12 +2,13 @@ let jadwal = null;
 let jadwalError = "";
 let jadwalEditing = false;
 const JADWAL_SECTION = "Pengecekan Bersama";
+const JADWAL_MAX_PER_FLOOR = 4;
 const JADWAL_RANGE_WEEKS = 12;
 const DAY_MS = 86400000;
 const WEEK_MS = 7 * DAY_MS;
-const JADWAL_HEAD = "border border-slate-700 bg-slate-800 text-white px-2 py-2 text-xs font-semibold";
+const JADWAL_HEAD = "border border-slate-700 bg-slate-800 text-white px-1 sm:px-2 py-2 text-xs font-semibold";
 const JADWAL_CELL = "border border-slate-300";
-const JADWAL_NO = JADWAL_CELL + " w-9 bg-slate-100 text-center text-xs text-slate-500 tabular-nums";
+const JADWAL_NO = JADWAL_CELL + " w-7 sm:w-9 bg-slate-100 text-center text-xs text-slate-500 tabular-nums";
 const weekFormat = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 function weekStart(dateStr) {
   const date = new Date(dateStr + "T00:00:00Z");
@@ -30,19 +31,19 @@ function weeklySchedule({ people, start }, floors, from, weeks) {
     const rank = people.map((_, i) => hashText(`${start}|${week}|${i}`));
     const picked = people.map((_, i) => i)
       .sort((a, b) => turns[a] - turns[b] || lastPicked.includes(a) - lastPicked.includes(b) || rank[a] - rank[b] || a - b)
-      .slice(0, floors.length);
+      .slice(0, floors.length * JADWAL_MAX_PER_FLOOR);
     picked.forEach(i => turns[i]++);
     lastPicked = picked;
     if (week < firstWeek) continue;
-    const order = [...picked].sort((a, b) => hashText(`${rank[a]}|lantai`) - hashText(`${rank[b]}|lantai`));
-    const spare = people.map((_, i) => i).filter(i => !people[i].sundayOff && !picked.includes(i)).sort((a, b) => rank[a] - rank[b]);
+    const hashOf = text => hashText(`${start}|${week}|${text}`);
+    const floorOrder = floors.map(floor => ({ floor, people: [] })).sort((a, b) => hashOf("lantai" + a.floor) - hashOf("lantai" + b.floor));
+    picked
+      .sort((a, b) => Boolean(people[b].sundayOff) - Boolean(people[a].sundayOff) || hashOf("orang" + a) - hashOf("orang" + b))
+      .forEach((index, turn) => floorOrder[turn % floorOrder.length].people.push(people[index]));
     const weekMonday = monday + (week - firstWeek) * WEEK_MS;
     schedule.push({
       label: weekFormat.formatRange(weekMonday, weekMonday + 6 * DAY_MS),
-      duties: floors.map((floor, slot) => {
-        const person = people[order[slot]];
-        return { floor, person, sunday: person?.sundayOff ? people[spare.shift()] : person };
-      }),
+      floors: floorOrder.sort((a, b) => a.floor - b.floor),
     });
   }
   return schedule;
@@ -78,18 +79,26 @@ function renderJadwal() {
                 ${floors.map(floor => `<th scope="col" class="${JADWAL_HEAD}">Lantai ${floor}</th>`).join("")}
               </tr>
             </thead>
-            <tbody>
-              ${schedule.map(({ label, duties }, i) => `
-                <tr data-jadwal-week class="${i === 0 ? "bg-amber-100" : i % 2 ? "bg-white" : "bg-slate-50"}">
-                  <td class="${JADWAL_NO}">${i + 1}</td>
-                  <td class="${JADWAL_CELL} px-2 py-2 align-top text-slate-700 tabular-nums">${esc(label)}${i ? "" : `<b class="block text-[11px] text-amber-800">Minggu ini</b>`}</td>
-                  ${duties.map(({ person, sunday }) => `
-                    <td class="${JADWAL_CELL} px-2 py-2 align-top break-words">${person ? `
+            ${schedule.map((week, i) => {
+              const rowCount = Math.max(...week.floors.map(entry => entry.people.length));
+              return `
+            <tbody data-jadwal-week class="${i === 0 ? "bg-amber-50" : i % 2 ? "bg-white" : "bg-slate-50"}">
+              ${Array.from({ length: rowCount }, (_, row) => `
+                <tr>
+                  ${row ? "" : `
+                    <td rowspan="${rowCount}" class="${JADWAL_NO}">${i + 1}</td>
+                    <td rowspan="${rowCount}" class="${JADWAL_CELL} px-1 sm:px-2 py-2 text-slate-700 tabular-nums">${esc(week.label)}${i ? "" : `<b class="block text-[11px] text-amber-800">Minggu ini</b>`}</td>`}
+                  ${week.floors.map(({ people }) => {
+                    const person = people[row];
+                    return `
+                    <td class="${JADWAL_CELL} px-1 sm:px-2 py-1.5 align-top break-words">${person ? `
                       <b class="block text-slate-900">${esc(person.name)}</b>
                       <span class="block text-[11px] text-slate-600">${esc(person.part)}</span>
-                      ${sunday === person ? "" : `<span class="block mt-0.5 text-[11px] font-semibold text-blue-700">Minggu: ${sunday ? esc(sunday.name) : "-"}</span>`}` : "-"}</td>`).join("")}
+                      ${person.sundayOff ? `<span class="block text-[11px] font-semibold text-rose-700">Tidak Minggu</span>` : ""}` : ""}</td>`;
+                  }).join("")}
                 </tr>`).join("")}
-            </tbody>
+            </tbody>`;
+            }).join("")}
           </table>
         </div>`
       : `<p class="p-4 text-sm text-slate-500">Belum ada petugas. Klik <b>Atur Petugas</b> untuk mengisi nama.</p>`;
@@ -99,13 +108,13 @@ function renderJadwal() {
     .filter(name => name !== JADWAL_SECTION)
     .map(name => `<option value="${esc(name)}"></option>`).join("");
   form.innerHTML = `
-    <p class="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">Bisa tempel banyak nama sekaligus di kolom Nama, satu baris per orang. Contoh: <b>Bayu - Outbound</b>.<br>Centang <b>Tidak Minggu</b> untuk petugas yang tidak boleh kena hari Minggu. Hari Minggunya diisi petugas lain secara acak.</p>
+    <p class="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">Bisa tempel banyak nama sekaligus di kolom Nama, satu baris per orang. Contoh: <b>Bayu - Outbound</b>.<br>Centang <b>Tidak Minggu</b> untuk petugas yang tidak boleh kena hari Minggu. Hari Minggunya diisi petugas lain di lantai yang sama.</p>
     <div class="overflow-x-auto sm:p-4">
       <table class="w-full table-fixed sm:table-auto border-collapse text-sm">
         <thead>
           <tr class="text-left">
             <th scope="col" class="${JADWAL_HEAD} w-9 text-center">No</th>
-            <th scope="col" class="${JADWAL_HEAD} w-[30%] sm:w-auto">Nama</th>
+            <th scope="col" class="${JADWAL_HEAD} w-[26%] sm:w-auto">Nama</th>
             <th scope="col" class="${JADWAL_HEAD}">Bagian</th>
             <th scope="col" class="${JADWAL_HEAD} w-[4.25rem] sm:w-28 text-center">Tidak Minggu</th>
             <th scope="col" class="${JADWAL_HEAD} w-10"><span class="sr-only">Hapus</span></th>
