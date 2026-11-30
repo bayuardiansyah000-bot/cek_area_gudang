@@ -537,11 +537,11 @@ async function uploadPhoto(p: any): Promise<any> {
   return { thumbUrl: publicUrl, viewUrl: publicUrl, fileId: path };
 }
 
-type Schedule = Record<string, Record<string, string>>;
+type Schedule = Record<string, { name: string; part: string }[]>;
 
 async function readSchedule(): Promise<Schedule> {
   const rows = query<any[]>(
-    await db.from("app_settings").select("value").eq("key", "schedule").limit(1),
+    await db.from("app_settings").select("value").eq("key", "jadwal_bersama").limit(1),
     "Gagal membaca jadwal",
   );
   return rows[0] ? JSON.parse(rows[0].value) : {};
@@ -550,7 +550,7 @@ async function readSchedule(): Promise<Schedule> {
 async function writeSchedule(schedule: Schedule): Promise<void> {
   query(
     await db.from("app_settings").upsert({
-      key: "schedule",
+      key: "jadwal_bersama",
       value: JSON.stringify(schedule),
       updated_at: isoNow(),
     }),
@@ -561,28 +561,15 @@ async function writeSchedule(schedule: Schedule): Promise<void> {
 async function saveSchedule(p: any): Promise<any> {
   await requireAdmin(p.password);
   if (!Number.isInteger(p.day) || p.day < 0 || p.day > 6) throw new Error("Hari jadwal tidak valid.");
-  if (!p.areas || typeof p.areas !== "object" || Array.isArray(p.areas)) throw new Error("Isi jadwal tidak valid.");
-  const entries = Object.entries(p.areas)
-    .map(([area, names]) => [str(area), str(names)])
-    .filter(([area, names]) => area && names);
-  if (entries.length > 100 || entries.some(([area, names]) => area.length > 100 || names.length > 200)) {
-    throw new Error("Isi jadwal terlalu panjang.");
+  if (!Array.isArray(p.entries) || p.entries.length > 100) throw new Error("Isi jadwal tidak valid.");
+  const entries = p.entries.map((e: any) => ({ name: str(e?.name), part: str(e?.part) }));
+  if (entries.some((e: any) => !e.name || e.name.length > 60 || e.part.length > 60)) {
+    throw new Error("Nama petugas wajib diisi. Nama dan bagian maksimal 60 karakter.");
   }
   const schedule = await readSchedule();
-  schedule[p.day] = Object.fromEntries(entries);
+  schedule[p.day] = entries;
   await writeSchedule(schedule);
   return { schedule };
-}
-
-async function renameScheduleArea(oldName: string, name: string): Promise<void> {
-  const schedule = await readSchedule();
-  const days = Object.values(schedule).filter((areas) => oldName in areas);
-  if (!days.length) return;
-  days.forEach((areas) => {
-    areas[name] = areas[oldName];
-    delete areas[oldName];
-  });
-  await writeSchedule(schedule);
 }
 
 async function saveSection(p: any): Promise<any> {
@@ -615,7 +602,6 @@ async function saveSection(p: any): Promise<any> {
     await db.from("app_meta").upsert({ section: name, pin, sort_order: sortOrder }),
     "Gagal menyimpan bagian",
   );
-  if (oldName && oldName !== name) await renameScheduleArea(oldName, name);
   return { ok: true };
 }
 

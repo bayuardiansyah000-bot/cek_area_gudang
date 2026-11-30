@@ -331,12 +331,13 @@
     <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
       <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <h2 class="font-bold text-slate-800">Jadwal Petugas — <span id="jadwalTitle"></span></h2>
-          <p class="text-xs text-slate-500">Berulang setiap minggu. Pisahkan dengan koma bila petugas lebih dari satu.</p>
+          <h2 class="font-bold text-slate-800">Pengecekan Bersama — <span id="jadwalTitle"></span></h2>
+          <p class="text-xs text-slate-500">Jadwal petugas, berulang setiap minggu.</p>
         </div>
         <button id="btnEditJadwal" onclick="editJadwal()" class="text-sm bg-blue-600 text-white px-4 h-10 rounded-lg font-semibold hover:bg-blue-700 shrink-0">Ubah</button>
       </div>
       <form id="jadwalForm" onsubmit="event.preventDefault(); saveJadwal()"></form>
+      <datalist id="jadwalParts"></datalist>
     </section>
   </div>
 
@@ -1415,19 +1416,43 @@ function renderJadwal() {
     form.innerHTML = `<p class="p-4 text-sm ${jadwalError ? "text-rose-700" : "text-slate-500"}">${jadwalError ? "Gagal memuat jadwal: " + esc(jadwalError) : "Memuat jadwal..."}</p>`;
     return;
   }
-  const areas = jadwal[jadwalDay] || {};
-  const rows = sections().map(name => `
-    <label class="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 border-b border-slate-100">
-      <span class="sm:w-48 shrink-0 text-sm font-semibold text-slate-800">${esc(name)}</span>
-      ${jadwalEditing
-        ? `<input data-area="${esc(name)}" value="${esc(areas[name])}" maxlength="200" placeholder="Nama petugas" class="sm:flex-1 min-w-0 text-sm border border-slate-300 rounded-lg px-3 h-10 focus:ring-2 focus:ring-blue-500 outline-none" />`
-        : `<span class="text-sm ${areas[name] ? "text-slate-800" : "text-slate-500"}">${areas[name] ? esc(areas[name]) : "Belum diisi"}</span>`}
-    </label>`).join("");
-  form.innerHTML = rows + (jadwalEditing ? `
-    <div class="p-4 flex justify-end gap-2">
-      <button type="button" onclick="cancelJadwal()" class="text-sm px-4 h-10 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Batal</button>
-      <button id="btnSaveJadwal" type="submit" class="text-sm px-4 h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Simpan Jadwal</button>
-    </div>` : "");
+  const entries = jadwal[jadwalDay] || [];
+  if (!jadwalEditing) {
+    form.innerHTML = entries.length
+      ? entries.map(e => `
+        <div class="px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-100">
+          <span class="min-w-0 break-words text-sm font-semibold text-slate-800">${esc(e.name)}</span>
+          <span class="min-w-0 break-words text-right text-sm text-slate-600">${esc(e.part) || "-"}</span>
+        </div>`).join("")
+      : `<p class="p-4 text-sm text-slate-500">Belum ada petugas di hari ${DAY_NAMES[jadwalDay]}.</p>`;
+    return;
+  }
+  document.getElementById("jadwalParts").innerHTML = sections()
+    .filter(name => name !== "Pengecekan Bersama")
+    .map(name => `<option value="${esc(name)}"></option>`).join("");
+  form.innerHTML = `
+    <div id="jadwalRows">${(entries.length ? entries : [{}]).map(jadwalRow).join("")}</div>
+    <div class="p-4 flex flex-wrap gap-2">
+      <button type="button" onclick="addJadwalRow()" class="text-sm px-4 h-10 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">+ Tambah Petugas</button>
+      <button type="button" onclick="cancelJadwal()" class="ml-auto text-sm px-4 h-10 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Batal</button>
+      <button id="btnSaveJadwal" type="submit" class="text-sm px-4 h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">Simpan</button>
+    </div>`;
+}
+function jadwalRow(entry) {
+  const inputClass = "w-full min-w-0 text-sm border border-slate-300 rounded-lg px-3 h-10 focus:ring-2 focus:ring-blue-500 outline-none";
+  return `
+    <div data-jadwal-row class="px-4 py-3 flex items-center gap-2 border-b border-slate-100">
+      <input data-field="name" value="${esc(entry.name)}" maxlength="60" placeholder="Nama" aria-label="Nama petugas" class="${inputClass}" />
+      <input data-field="part" value="${esc(entry.part)}" maxlength="60" list="jadwalParts" placeholder="Bagian" aria-label="Bagian" class="${inputClass}" />
+      <button type="button" onclick="this.closest('[data-jadwal-row]').remove()" aria-label="Hapus petugas" class="w-10 h-10 shrink-0 grid place-items-center rounded-lg text-rose-600 border border-rose-200 hover:bg-rose-50">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>`;
+}
+function addJadwalRow() {
+  const rows = document.getElementById("jadwalRows");
+  rows.insertAdjacentHTML("beforeend", jadwalRow({}));
+  rows.lastElementChild.querySelector("input").focus();
 }
 function selectJadwalDay(day) {
   if (jadwalEditing && !confirm("Perubahan jadwal yang belum disimpan akan hilang. Lanjutkan?")) return;
@@ -1443,14 +1468,18 @@ function cancelJadwal() {
   renderJadwal();
 }
 async function saveJadwal() {
-  const areas = {};
-  document.querySelectorAll("#jadwalForm [data-area]").forEach(input => {
-    if (input.value.trim()) areas[input.dataset.area] = input.value.trim();
-  });
+  const entries = [];
+  for (const row of document.querySelectorAll("[data-jadwal-row]")) {
+    const nameEl = row.querySelector('[data-field="name"]');
+    const name = nameEl.value.trim();
+    const part = row.querySelector('[data-field="part"]').value.trim();
+    if (!name && part) { toast("Nama petugas belum diisi.", "amber"); nameEl.focus(); return; }
+    if (name) entries.push({ name, part });
+  }
   const btn = document.getElementById("btnSaveJadwal");
   btn.disabled = true;
   try {
-    const res = await gasPost("saveSchedule", { day: jadwalDay, areas }, adminPw());
+    const res = await gasPost("saveSchedule", { day: jadwalDay, entries }, adminPw());
     if (!res.ok) { toast("Gagal menyimpan jadwal: " + (res.error || ""), "rose"); return; }
     jadwal = res.result.schedule;
     jadwalEditing = false;
