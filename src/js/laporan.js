@@ -38,7 +38,7 @@ function rekapStats(from, to) {
   const rows = new Map();
   const rowFor = (section, floor) => {
     const key = dk(section, floor);
-    if (!rows.has(key)) rows.set(key, { section, floor, target: 0, checked: 0, ok: 0, ng: 0 });
+    if (!rows.has(key)) rows.set(key, { section, floor, target: 0, done: 0, ok: 0, ng: 0 });
     return rows.get(key);
   };
   getAllCombos().forEach(c => { rowFor(c.section, c.floor).target = floorItems(c.section, c.floor).length * days; });
@@ -54,7 +54,9 @@ function rekapStats(from, to) {
       const key = `${day}|${l.section}|${l.floor}|${it.id || it.label}`;
       if (seen.has(key)) return;
       seen.add(key);
-      row.checked++;
+      row.done++;
+      const active = floorItems(l.section, Number(l.floor)).some(x => it.id ? x.id === it.id : x.label === it.label);
+      if (!active) row.target++;
       checkedItems.push(it);
       if (it.val === "NG") {
         row.ng++;
@@ -69,7 +71,6 @@ function rekapStats(from, to) {
   const order = name => (data.sectionMeta[name] ? data.sectionMeta[name].sortOrder : 9999);
   const bySection = new Map();
   [...rows.values()].forEach(r => {
-    r.done = r.target ? Math.min(r.checked, r.target) : r.checked;
     if (!bySection.has(r.section)) bySection.set(r.section, []);
     bySection.get(r.section).push(r);
   });
