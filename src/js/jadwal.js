@@ -1,10 +1,13 @@
-const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 let jadwal = null;
 let jadwalError = "";
 let jadwalEditing = false;
+const JADWAL_SECTION = "Pengecekan Bersama";
 const JADWAL_RANGE_WEEKS = 12;
 const DAY_MS = 86400000;
 const WEEK_MS = 7 * DAY_MS;
+const JADWAL_HEAD = "border border-slate-700 bg-slate-800 text-white px-2 py-2 text-xs font-semibold";
+const JADWAL_CELL = "border border-slate-300";
+const JADWAL_NO = JADWAL_CELL + " w-9 bg-slate-100 text-center text-xs text-slate-500 tabular-nums";
 const weekFormat = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 function weekStart(dateStr) {
   const date = new Date(dateStr + "T00:00:00Z");
@@ -17,26 +20,32 @@ function hashText(text) {
   h = Math.imul(h ^ (h >>> 13), 3266489909);
   return (h ^ (h >>> 16)) >>> 0;
 }
-function weeklySchedule({ people, start }, from, weeks) {
-  const size = people.length;
-  if (!size) return [];
-  const firstTurn = Math.round((weekStart(from) - weekStart(start)) / WEEK_MS);
-  const turns = [];
-  for (let cycle = 0; turns.length < firstTurn + weeks; cycle++) {
-    const rank = people.map((_, i) => hashText(`${start}|${cycle}|${i}`));
-    const order = people.map((_, i) => i).sort((a, b) => rank[a] - rank[b] || a - b);
-    if (size > 1 && order[0] === turns[turns.length - 1]) [order[0], order[size - 1]] = [order[size - 1], order[0]];
-    turns.push(...order);
+function weeklySchedule({ people, start }, floors, from, weeks) {
+  const monday = weekStart(from);
+  const firstWeek = Math.round((monday - weekStart(start)) / WEEK_MS);
+  const turns = people.map(() => 0);
+  const schedule = [];
+  let lastPicked = [];
+  for (let week = 0; week < firstWeek + weeks; week++) {
+    const rank = people.map((_, i) => hashText(`${start}|${week}|${i}`));
+    const picked = people.map((_, i) => i)
+      .sort((a, b) => turns[a] - turns[b] || lastPicked.includes(a) - lastPicked.includes(b) || rank[a] - rank[b] || a - b)
+      .slice(0, floors.length);
+    picked.forEach(i => turns[i]++);
+    lastPicked = picked;
+    if (week < firstWeek) continue;
+    const order = [...picked].sort((a, b) => hashText(`${rank[a]}|lantai`) - hashText(`${rank[b]}|lantai`));
+    const spare = people.map((_, i) => i).filter(i => !people[i].sundayOff && !picked.includes(i)).sort((a, b) => rank[a] - rank[b]);
+    const weekMonday = monday + (week - firstWeek) * WEEK_MS;
+    schedule.push({
+      label: weekFormat.formatRange(weekMonday, weekMonday + 6 * DAY_MS),
+      duties: floors.map((floor, slot) => {
+        const person = people[order[slot]];
+        return { floor, person, sunday: person?.sundayOff ? people[spare.shift()] : person };
+      }),
+    });
   }
-  return turns.slice(firstTurn, firstTurn + weeks).map((index, i) => {
-    const monday = weekStart(from) + i * WEEK_MS;
-    const person = people[index];
-    return {
-      label: weekFormat.formatRange(monday, monday + 6 * DAY_MS),
-      person,
-      offDay: DAY_NAMES[person.sundayOff ? 0 : hashText(`${start}|libur|${firstTurn + i}`) % 7],
-    };
-  });
+  return schedule;
 }
 async function loadJadwal() {
   try {
@@ -57,26 +66,54 @@ function renderJadwal() {
     return;
   }
   if (!jadwalEditing) {
-    const schedule = weeklySchedule(jadwal, todayStr(), JADWAL_RANGE_WEEKS);
+    const floors = floorsForSection(JADWAL_SECTION);
+    const schedule = jadwal.people.length ? weeklySchedule(jadwal, floors, todayStr(), JADWAL_RANGE_WEEKS) : [];
     form.innerHTML = schedule.length
-      ? schedule.map(({ label, person, offDay }, i) => `
-        <div data-jadwal-week class="px-4 py-3 border-b border-slate-100 ${i ? "" : "bg-blue-50"}">
-          <div class="text-xs font-bold ${i ? "text-slate-500" : "text-blue-700"}">${esc(label)}${i ? "" : " · minggu ini"}</div>
-          <div class="mt-1 flex items-center justify-between gap-3">
-            <span class="min-w-0 break-words text-sm font-semibold text-slate-800">${esc(person.name)}</span>
-            <span class="min-w-0 break-words text-right text-sm text-slate-600">${esc(person.part) || "-"}</span>
-          </div>
-          <div class="mt-0.5 text-xs text-slate-500">Libur hari ${offDay}</div>
-        </div>`).join("")
+      ? `<div class="overflow-x-auto sm:p-4">
+          <table class="w-full border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="text-left">
+                <th scope="col" class="${JADWAL_HEAD} text-center">No</th>
+                <th scope="col" class="${JADWAL_HEAD}">Periode</th>
+                ${floors.map(floor => `<th scope="col" class="${JADWAL_HEAD}">Lantai ${floor}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${schedule.map(({ label, duties }, i) => `
+                <tr data-jadwal-week class="${i === 0 ? "bg-amber-100" : i % 2 ? "bg-white" : "bg-slate-50"}">
+                  <td class="${JADWAL_NO}">${i + 1}</td>
+                  <td class="${JADWAL_CELL} px-2 py-2 align-top text-slate-700 tabular-nums">${esc(label)}${i ? "" : `<b class="block text-[11px] text-amber-800">Minggu ini</b>`}</td>
+                  ${duties.map(({ person, sunday }) => `
+                    <td class="${JADWAL_CELL} px-2 py-2 align-top break-words">${person ? `
+                      <b class="block text-slate-900">${esc(person.name)}</b>
+                      <span class="block text-[11px] text-slate-600">${esc(person.part)}</span>
+                      ${sunday === person ? "" : `<span class="block mt-0.5 text-[11px] font-semibold text-blue-700">Minggu: ${sunday ? esc(sunday.name) : "-"}</span>`}` : "-"}</td>`).join("")}
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`
       : `<p class="p-4 text-sm text-slate-500">Belum ada petugas. Klik <b>Atur Petugas</b> untuk mengisi nama.</p>`;
     return;
   }
   document.getElementById("jadwalParts").innerHTML = sections()
-    .filter(name => name !== "Pengecekan Bersama")
+    .filter(name => name !== JADWAL_SECTION)
     .map(name => `<option value="${esc(name)}"></option>`).join("");
   form.innerHTML = `
-    <p class="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">Bisa tempel banyak nama sekaligus di kolom Nama, satu baris per orang. Contoh: <b>Bayu - Outbound</b>.</p>
-    <div id="jadwalRows" onpaste="pasteJadwal(event)">${(jadwal.people.length ? jadwal.people : [{}]).map(jadwalRow).join("")}</div>
+    <p class="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">Bisa tempel banyak nama sekaligus di kolom Nama, satu baris per orang. Contoh: <b>Bayu - Outbound</b>.<br>Centang <b>Tidak Minggu</b> untuk petugas yang tidak boleh kena hari Minggu. Hari Minggunya diisi petugas lain secara acak.</p>
+    <div class="overflow-x-auto sm:p-4">
+      <table class="w-full table-fixed sm:table-auto border-collapse text-sm">
+        <thead>
+          <tr class="text-left">
+            <th scope="col" class="${JADWAL_HEAD} w-9 text-center">No</th>
+            <th scope="col" class="${JADWAL_HEAD} w-[30%] sm:w-auto">Nama</th>
+            <th scope="col" class="${JADWAL_HEAD}">Bagian</th>
+            <th scope="col" class="${JADWAL_HEAD} w-[4.25rem] sm:w-28 text-center">Tidak Minggu</th>
+            <th scope="col" class="${JADWAL_HEAD} w-10"><span class="sr-only">Hapus</span></th>
+          </tr>
+        </thead>
+        <tbody id="jadwalRows" onpaste="pasteJadwal(event)" class="[counter-reset:petugas]">${(jadwal.people.length ? jadwal.people : [{}]).map(jadwalRow).join("")}</tbody>
+      </table>
+    </div>
     <div class="p-4 flex flex-wrap gap-2">
       <button type="button" onclick="addJadwalRow()" class="w-full sm:w-auto text-sm px-4 h-10 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">+ Tambah Petugas</button>
       <button type="button" onclick="cancelJadwal()" class="flex-1 sm:flex-none sm:ml-auto text-sm px-4 h-10 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Batal</button>
@@ -84,16 +121,19 @@ function renderJadwal() {
     </div>`;
 }
 function jadwalRow(entry) {
-  const inputClass = "flex-1 min-w-0 text-sm border border-slate-300 rounded-lg px-3 h-10 focus:ring-2 focus:ring-blue-500 outline-none";
+  const inputClass = "w-full min-w-0 h-11 px-2 text-sm bg-transparent focus:bg-blue-50 focus:ring-2 focus:ring-inset focus:ring-blue-500 outline-none";
   return `
-    <div data-jadwal-row class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-2 border-b border-slate-100">
-      <input data-field="name" value="${esc(entry.name)}" maxlength="60" placeholder="Nama" aria-label="Nama petugas" class="${inputClass}" />
-      <input data-field="part" value="${esc(entry.part)}" maxlength="60" list="jadwalParts" placeholder="Bagian" aria-label="Bagian" class="${inputClass}" />
-      <button type="button" onclick="this.closest('[data-jadwal-row]').remove()" aria-label="Hapus petugas" class="w-10 h-10 shrink-0 grid place-items-center rounded-lg text-rose-600 border border-rose-200 hover:bg-rose-50">
-        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-      <label class="w-full sm:w-auto h-8 sm:h-10 shrink-0 flex items-center gap-1.5 text-sm text-slate-700"><input data-field="sundayOff" type="checkbox" ${entry.sundayOff ? "checked" : ""} class="w-4 h-4" />Libur hari Minggu</label>
-    </div>`;
+    <tr data-jadwal-row class="odd:bg-white even:bg-slate-50">
+      <td class="${JADWAL_NO} [counter-increment:petugas] before:content-[counter(petugas)]"></td>
+      <td class="${JADWAL_CELL}"><input data-field="name" value="${esc(entry.name)}" maxlength="60" placeholder="Nama" aria-label="Nama petugas" class="${inputClass} font-semibold" /></td>
+      <td class="${JADWAL_CELL}"><input data-field="part" value="${esc(entry.part)}" maxlength="60" list="jadwalParts" placeholder="Bagian" aria-label="Bagian" class="${inputClass} [&::-webkit-calendar-picker-indicator]:!hidden" /></td>
+      <td class="${JADWAL_CELL}"><label class="h-11 grid place-items-center cursor-pointer"><input data-field="sundayOff" type="checkbox" aria-label="Tidak boleh kena hari Minggu" ${entry.sundayOff ? "checked" : ""} class="w-5 h-5" /></label></td>
+      <td class="${JADWAL_CELL}">
+        <button type="button" onclick="this.closest('[data-jadwal-row]').remove()" aria-label="Hapus petugas" class="w-full h-11 grid place-items-center text-rose-600 hover:bg-rose-50">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </td>
+    </tr>`;
 }
 function addJadwalRow() {
   const rows = document.getElementById("jadwalRows");
