@@ -307,6 +307,7 @@
         </div>
         <button onclick="openItemForm()" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-semibold hover:bg-blue-700 shrink-0">+ Tambah Item</button>
       </div>
+      <div id="kelolaFilters" class="px-4 py-3 space-y-2 border-b border-slate-200"></div>
       <div id="kelolaItems" class="divide-y divide-slate-100"></div>
     </section>
   </div>
@@ -548,6 +549,8 @@ let uploadingPhotoKey = null; // id item yang sedang proses upload foto (biar to
 let expandedLogId = null;
 let editingLogId = null;
 let kelolaSection = null;
+let kelolaFloor = 0;
+let kelolaRuko = 0;
 let editingItemId = null;
 let pinCallback = null;
 let repairLogId = null;
@@ -2246,6 +2249,21 @@ function toast(msg, color = "emerald") {
 }
 
 /* ============ KELOLA ============ */
+function itemRukos(item) {
+  const numbers = item.label.match(/^ruko\s*([\d\s&,]+)/i)?.[1].match(/\d+/g) || [];
+  return numbers.map(Number);
+}
+function itemFloors(item) {
+  return (item.floors && item.floors.length) ? item.floors : [1];
+}
+function kelolaFilterRow(label, values, selected, onclick) {
+  return `
+    <div role="group" aria-label="Filter ${label}" class="flex flex-wrap gap-1.5">
+      ${[0, ...values].map(v => `<button onclick="${onclick}(${v})" aria-pressed="${v === selected}" class="shrink-0 text-sm h-10 px-3 rounded-lg border font-semibold ${v === selected ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"}">${v ? `${label} ${v}` : `Semua ${label}`}</button>`).join("")}
+    </div>`;
+}
+function selectKelolaFloor(floor) { kelolaFloor = floor; renderKelola(); }
+function selectKelolaRuko(ruko) { kelolaRuko = ruko; renderKelola(); }
 function renderKelola() {
   document.getElementById("cleanDataInfo").textContent = `${data.logs.length} riwayat tersimpan`;
 
@@ -2290,22 +2308,41 @@ function renderKelola() {
   const itemsEl = document.getElementById("kelolaItems");
   const titleEl = document.getElementById("kelolaTitle");
   const subEl = document.getElementById("kelolaSub");
+  const filtersEl = document.getElementById("kelolaFilters");
+  filtersEl.classList.toggle("hidden", !kelolaSection || !getItems(kelolaSection).length);
   if (!kelolaSection) {
     titleEl.textContent = "—";
     subEl.textContent = "Belum ada bagian. Klik '+ Tambah Bagian'.";
+    filtersEl.innerHTML = "";
     itemsEl.innerHTML = "";
     return;
   }
-  const items = getItems(kelolaSection);
+  const allItems = getItems(kelolaSection);
+  const rukos = [...new Set(allItems.flatMap(itemRukos))].sort((a, b) => a - b);
+  if (!rukos.includes(kelolaRuko)) kelolaRuko = 0;
+  filtersEl.innerHTML = kelolaFilterRow("Lantai", [1, 2, 3], kelolaFloor, "selectKelolaFloor")
+    + (rukos.length ? kelolaFilterRow("Ruko", rukos, kelolaRuko, "selectKelolaRuko") : "");
+  const rukoOrder = item => itemRukos(item)[0] ?? Infinity;
+  const items = allItems
+    .filter(item => (!kelolaFloor || itemFloors(item).includes(kelolaFloor)) && (!kelolaRuko || itemRukos(item).includes(kelolaRuko)))
+    .sort((a, b) => {
+      const ra = rukoOrder(a), rb = rukoOrder(b);
+      return ra === rb ? Math.min(...itemFloors(a)) - Math.min(...itemFloors(b)) : ra - rb;
+    });
   titleEl.textContent = kelolaSection;
-  subEl.textContent = `${items.length} item · Item tanpa lantai otomatis Lantai 1`;
+  const shownCount = items.length === allItems.length ? items.length : `${items.length} dari ${allItems.length}`;
+  subEl.textContent = `${shownCount} item · Item tanpa lantai otomatis Lantai 1`;
 
+  if (allItems.length && items.length === 0) {
+    itemsEl.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm">Tidak ada item untuk pilihan ini.</div>`;
+    return;
+  }
   if (items.length === 0) {
     itemsEl.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm">Belum ada item.<br>Klik <b>+ Tambah Item</b> di atas.</div>`;
     return;
   }
   itemsEl.innerHTML = items.map(item => {
-    const floors = (item.floors && item.floors.length) ? item.floors : [1];
+    const floors = itemFloors(item);
     const chips = [1,2,3].map(f => floors.includes(f)
       ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold">L${f}</span>`
       : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 font-medium">L${f}</span>`
@@ -2325,7 +2362,7 @@ function renderKelola() {
       </div>`;
   }).join("");
 }
-function selectKelolaSection(n) { kelolaSection = n; renderKelola(); }
+function selectKelolaSection(n) { kelolaSection = n; kelolaFloor = 0; kelolaRuko = 0; renderKelola(); }
 async function addSection() {
   const name = prompt("Nama bagian baru:");
   if (!name) return;
