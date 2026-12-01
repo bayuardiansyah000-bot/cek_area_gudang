@@ -36,6 +36,7 @@ function doSwitchView(v) {
   if (v === "rekap") renderRekap();
   if (v === "kelola") renderKelola();
   if (v === "jadwal") { jadwalEditing = false; renderJadwal(); loadJadwal(); }
+  sessionStorage.setItem("lastView", v);
   window.scrollTo({ top: 0 });
 }
 function askAdmin(title, onUnlocked) {
