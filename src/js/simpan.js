@@ -34,9 +34,11 @@ function applySavedLogLocally_(result, payload, snapshot, wasRevision) {
     const oldById = {};
     (log.items || []).forEach(it => { oldById[String(it.id)] = it; });
     log.items = snapshot.map(it => itemAfterSave_(it, oldById[String(it.id)]));
-    log.area = payload.area;
-    log.officer = payload.officer;
-    log.note = payload.note || "";
+    const first = log.items[0] || {};
+    log.area = first.area || payload.area;
+    log.officer = first.officer || payload.officer;
+    log.note = first.note || "";
+    log.revisedBy = payload.officer;
     log.revisedAt = result.revisedAt || new Date().toISOString();
     log.revisionCount = (Number(log.revisionCount) || 0) + 1;
   } else {
@@ -146,6 +148,7 @@ async function submit() {
 
   const snapshotItems = items.filter(i => activeKeys.indexOf(i.id) !== -1);
   const submittedAt = new Date().toISOString();
+  const originalItems = editingLogId ? ((data.logs.find(l => l.id === editingLogId) || {}).items || []) : [];
   const snapshot = snapshotItems.map(i => {
     const row = {
       id: i.id, label: i.label, val: currentValues[i.id],
@@ -155,13 +158,11 @@ async function submit() {
         fileId: currentPhotos[i.id].fileId || ""
       } : null,
     };
-    if (!editingLogId) {
-      row.area = area;
-      row.officer = officer;
-      row.note = note;
-      row.time = submittedAt;
-    }
-    return row;
+    const before = originalItems.find(it => String(it.id) === String(i.id));
+    const unchanged = before && before.val === row.val && ((before.photo && before.photo.thumb) || "") === ((row.photo && row.photo.thumb) || "");
+    return Object.assign(row, unchanged
+      ? { area: before.area, officer: before.officer, note: before.note, time: before.time }
+      : { area, officer, note, time: submittedAt });
   });
   const ngItems = snapshot.filter(i => i.val === "NG").map(i => i.label);
 

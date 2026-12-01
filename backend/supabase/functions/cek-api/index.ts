@@ -254,6 +254,7 @@ function buildRows(args: {
   note: string;
   time: string;
   revisedAt: string;
+  revisedBy?: string;
   revisionCount: number;
 }): any[] {
   return args.items.map((it, i) => {
@@ -286,6 +287,7 @@ function buildRows(args: {
       app_note: note,
       app_photo_json: photo,
       app_revised_at: args.revisedAt || null,
+      app_revised_by: args.revisedBy || null,
       app_revision_count: num(args.revisionCount),
     };
   });
@@ -315,6 +317,15 @@ async function assertNotComplete(section: string, floor: number, date: string): 
   if (master.length && master.every((m) => ids.has(str(m.id)))) {
     throw new Error("Bagian ini sudah dicek hari ini. Gunakan tombol Revisi di tab Riwayat.");
   }
+}
+
+async function insertLogRows(rows: any[], message: string): Promise<void> {
+  const res = await db.from("log_inspeksi").insert(rows);
+  if (res.error && /app_revised_by/.test(res.error.message || "")) {
+    query(await db.from("log_inspeksi").insert(rows.map(({ app_revised_by, ...rest }) => rest)), message);
+    return;
+  }
+  query(res, message);
 }
 
 async function addLog(p: any): Promise<any> {
@@ -382,9 +393,10 @@ async function addLog(p: any): Promise<any> {
     note: str(p.note) || str(existing[0]?.app_note || existing[0]?.catatan),
     time: baseTime,
     revisedAt: str(existing[0]?.app_revised_at),
+    revisedBy: str(existing[0]?.app_revised_by),
     revisionCount,
   });
-  query(await db.from("log_inspeksi").insert(rows), "Gagal menyimpan log");
+  await insertLogRows(rows, "Gagal menyimpan log");
   if (otherLogIds.length) {
     query(
       await db.from("perbaikan").update({ log_id: idLog, id_sesi: sid }).in("log_id", otherLogIds),
@@ -437,9 +449,10 @@ async function updateLog(p: any): Promise<any> {
     note: str(p.note),
     time: str(first.timestamp),
     revisedAt,
+    revisedBy: officer,
     revisionCount: num(first.app_revision_count) + 1,
   });
-  query(await db.from("log_inspeksi").insert(newRows), "Gagal menyimpan revisi");
+  await insertLogRows(newRows, "Gagal menyimpan revisi");
 
   return { id: idLog, revisedAt };
 }

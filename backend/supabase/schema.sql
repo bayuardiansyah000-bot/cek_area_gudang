@@ -60,11 +60,13 @@ create table if not exists public.log_inspeksi (
   app_note text,
   app_photo_json jsonb,
   app_revised_at timestamptz,
+  app_revised_by text,
   app_revision_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (id_log, id_item)
 );
+alter table public.log_inspeksi add column if not exists app_revised_by text;
 
 create index if not exists log_inspeksi_group_idx
   on public.log_inspeksi (id_sesi, section, floor, tanggal);
@@ -137,6 +139,7 @@ group_rows as (
     min(l."timestamp") as group_time,
     min(l.shift) as shift,
     max(l.app_revised_at) as revised_at,
+    max(l.app_revised_by) as revised_by,
     max(l.app_revision_count) as revision_count
   from public.log_inspeksi l
   group by l.id_log, l.id_sesi, l.section, l.floor
@@ -235,7 +238,8 @@ final as (
       else to_char(w.revised_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
     end as revised_at,
     coalesce(w.revision_count, 0) as revision_count,
-    coalesce(w.shift, 'Shift 1') as shift
+    coalesce(w.shift, 'Shift 1') as shift,
+    w.revised_by
   from with_items w
 )
 select
@@ -252,7 +256,8 @@ select
   time,
   revised_at as "revisedAt",
   revision_count as "revisionCount",
-  shift
+  shift,
+  revised_by as "revisedBy"
 from final
 order by time desc;
 
