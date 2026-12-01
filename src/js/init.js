@@ -8,7 +8,10 @@ function renderAll() {
   renderItems();
   renderRevisionBanner();
   populateAreaOptions();
+  sessionStorage.setItem("lastSection", currentSection);
+  sessionStorage.setItem("lastFloor", currentFloor);
 }
+history.scrollRestoration = "manual";
 
 /* ============ INIT & POLLING ============ */
 document.getElementById("filterDate").addEventListener("change", () => { expandedLogId = null; renderRiwayat(); });
@@ -110,11 +113,18 @@ document.addEventListener("visibilitychange", () => {
   await loadAll();
   lastFullRefresh = Date.now();
 
+  const lastSection = sessionStorage.getItem("lastSection");
+  if (data.checklists[lastSection]) {
+    currentSection = lastSection;
+    currentFloor = Number(sessionStorage.getItem("lastFloor")) || 1;
+  }
   if (sections().length && !data.checklists[currentSection]) currentSection = sections()[0];
   const ff = floorsForSection(currentSection);
   if (!ff.includes(currentFloor)) currentFloor = ff[0] || 1;
   loadDraft();
   renderAll();
+  const lastView = sessionStorage.getItem("lastView");
+  if (["riwayat", "rekap", "kelola", "jadwal", "panduan"].includes(lastView)) switchView(lastView);
 
   if (!sessionStorage.getItem("welcomed")) {
     sessionStorage.setItem("welcomed", "1");
