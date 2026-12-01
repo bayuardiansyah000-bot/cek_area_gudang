@@ -90,14 +90,22 @@ function renderSide() {
   const activity = document.getElementById("sideActivity");
   if (activity) {
     const today = todayStr();
-    const recent = [...data.logs]
-      .filter(l => l && l.time && logDateStr(l.time) === today)
-      .sort((a, b) => new Date(b.time) - new Date(a.time))
-      .slice(0, 5);
-    const findingsHtml = l => {
-      const ngItems = Array.isArray(l.items) && l.items.length
-        ? l.items.filter(it => it && it.val === "NG")
-        : (l.ngItems || []).map(label => ({ label, note: l.note }));
+    const byOfficer = new Map();
+    data.logs.filter(l => l && l.time && logDateStr(l.time) === today).forEach(l => {
+      logItems(l).forEach(it => {
+        const name = String(it.officer || l.officer || "-").trim() || "-";
+        const key = name.toLowerCase();
+        if (!byOfficer.has(key)) byOfficer.set(key, { name, total: 0, places: new Set(), time: 0, logId: l.id, ngItems: [] });
+        const officer = byOfficer.get(key);
+        const time = new Date(it.time || l.time).getTime();
+        officer.total++;
+        officer.places.add(`${l.section || "-"} L${Number(l.floor) || "-"}`);
+        if (it.val === "NG") officer.ngItems.push(it);
+        if (time > officer.time) { officer.time = time; officer.logId = l.id; }
+      });
+    });
+    const officers = [...byOfficer.values()].sort((a, b) => b.time - a.time);
+    const findingsHtml = ngItems => {
       if (!ngItems.length) return "";
       return `
         <div class="mt-1.5 ml-3.5 space-y-1.5">
@@ -116,16 +124,22 @@ function renderSide() {
         </div>`;
     };
     morph(activity, `
-      <div class="text-[11px] uppercase tracking-widest text-slate-500 font-bold">Aktivitas</div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-[11px] uppercase tracking-widest text-slate-500 font-bold">Aktivitas hari ini</div>
+        ${officers.length ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${officers.length} petugas</span>` : ""}
+      </div>
       <div class="mt-2 space-y-2.5 text-xs">
-        ${recent.length
-          ? recent.map(l => `
+        ${officers.length
+          ? officers.map(o => `
               <div>
-                <button data-id="${esc(l.id)}" onclick="viewLogById(this.dataset.id)" class="w-full flex gap-2 text-left hover:underline">
-                  <span class="inline-block w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${l.hasIssue ? "bg-rose-500" : "bg-emerald-500"}"></span>
-                  <span>${esc(l.officer || "-")} · ${esc(l.section || "-")} L${Number(l.floor) || "-"} · ${fmtTime(l.time, { hour: "2-digit", minute: "2-digit" })}${l.hasIssue ? ` · <b class="text-rose-700">${Number(l.ngCount) || 0} NG</b>` : ""}</span>
+                <button data-id="${esc(o.logId)}" onclick="viewLogById(this.dataset.id)" class="w-full flex gap-2 text-left hover:underline">
+                  <span class="inline-block w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${o.ngItems.length ? "bg-rose-500" : "bg-emerald-500"}"></span>
+                  <span class="min-w-0">
+                    <b class="text-slate-900">${esc(o.name)}</b> · ${o.total} item${o.ngItems.length ? ` · <b class="text-rose-700">${o.ngItems.length} NG</b>` : ""}
+                    <span class="block text-slate-500">${esc([...o.places].join(", "))} · terakhir ${fmtTime(new Date(o.time), { hour: "2-digit", minute: "2-digit" })}</span>
+                  </span>
                 </button>
-                ${findingsHtml(l)}
+                ${findingsHtml(o.ngItems)}
               </div>`).join("")
           : `<div class="text-slate-500">Belum ada aktivitas hari ini.</div>`}
       </div>`);
