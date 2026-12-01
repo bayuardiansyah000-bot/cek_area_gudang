@@ -46,7 +46,7 @@
 <main class="w-full max-w-[1800px] mx-auto px-4 lg:px-6 py-5 pb-28 lg:pb-6 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_300px] gap-4 lg:gap-5 items-start">
 
   <!-- ============ SIDEBAR (desktop) ============ -->
-  <aside class="hidden lg:block sticky top-20 space-y-4">
+  <aside class="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto space-y-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2">
       <div class="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Menu</div>
       <nav class="space-y-1">
@@ -85,6 +85,7 @@
             </svg>
           </span> Jadwal
         </button>
+        <div id="sideJadwal"></div>
         <button data-nav="panduan" onclick="switchView('panduan')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
           <span class="tab-icon w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-slate-100">
             <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -48,7 +48,7 @@ async function refreshFromServer(opts = {}) {
   if (!kelolaView.classList.contains("hidden") && !kelolaView.contains(document.activeElement)) {
     renderKelola();
   }
-  if (!document.getElementById("view-jadwal").classList.contains("hidden")) loadJadwal();
+  loadJadwal();
   lastFullRefresh = Date.now();
   return true;
 }
@@ -124,6 +124,7 @@ document.addEventListener("visibilitychange", () => {
     }, 800);
   }
 
+  loadJadwal();
   await primeMeta();
   setInterval(pollMeta, META_POLL_MS);
 
