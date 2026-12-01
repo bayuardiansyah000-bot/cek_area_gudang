@@ -71,7 +71,23 @@ async function loadJadwal() {
   } catch (err) {
     jadwalError = err.message || "Periksa koneksi internet.";
   }
+  renderJadwalSide();
   if (!jadwalEditing) renderJadwal();
+}
+function renderJadwalSide() {
+  const week = jadwal && jadwal.people.length ? weeklySchedule(jadwal, floorsForSection(JADWAL_SECTION), todayStr(), 1)[0] : null;
+  document.getElementById("sideJadwal").innerHTML = week ? `
+    <div class="ml-[26px] mt-1 mb-2 pl-3 border-l-2 border-amber-300 space-y-2">
+      <div class="text-[11px] font-bold text-amber-800">Bertugas minggu ini<span class="block font-medium text-slate-500 tabular-nums">${esc(week.label)}</span></div>
+      ${week.floors.map(({ floor, people }) => `
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Lantai ${floor}</div>
+          <ul class="text-xs text-slate-700 space-y-0.5">
+            ${people.map(({ person, substitute, double }) => `
+              <li><b class="font-semibold text-slate-900">${esc(person.name)}</b> <span class="text-slate-500">${esc(person.part)}</span>${person.sundayOff ? `<span class="block text-[11px] text-rose-700">${substitute ? `Minggu: ${esc(substitute.name)}${double ? " (rangkap)" : ""}` : "Tidak Minggu"}</span>` : ""}</li>`).join("")}
+          </ul>
+        </div>`).join("")}
+    </div>` : "";
 }
 function renderJadwal() {
   document.getElementById("btnEditJadwal").classList.toggle("hidden", jadwalEditing || !jadwal);
@@ -202,6 +218,7 @@ async function saveJadwal() {
     if (!res.ok) { toast("Gagal menyimpan jadwal: " + (res.error || ""), "rose"); return; }
     jadwal = res.result.roster;
     jadwalEditing = false;
+    renderJadwalSide();
     renderJadwal();
     toast("Jadwal disimpan.", "emerald");
   } catch (err) {
