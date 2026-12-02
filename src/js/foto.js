@@ -24,7 +24,7 @@ function photoButton(key) {
       </span>`;
   }
   return `
-    <label class="w-10 h-10 rounded-lg border grid place-items-center cursor-pointer shrink-0 ${currentValues[key] ? "border-rose-500 text-rose-600 bg-rose-50 ring-2 ring-rose-300 animate-pulse" : "border-slate-300 text-slate-500 hover:bg-slate-50"}" title="Tambah foto" aria-label="Tambah foto">
+    <label onclick="return requireOfficerForPhoto('officer')" class="w-10 h-10 rounded-lg border grid place-items-center cursor-pointer shrink-0 ${currentValues[key] ? "border-rose-500 text-rose-600 bg-rose-50 ring-2 ring-rose-300 animate-pulse" : "border-slate-300 text-slate-500 hover:bg-slate-50"}" title="Tambah foto" aria-label="Tambah foto">
       <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       <input type="file" accept="image/*" capture="environment" class="hidden"
              onchange="handlePhotoFile('${esc(key)}', this)">
@@ -37,13 +37,23 @@ function removePhoto(key) {
   renderItems();
 }
 
+function requireOfficerForPhoto(inputId) {
+  const el = document.getElementById(inputId);
+  if (el && el.value.trim()) return true;
+  toast("Isi Nama Petugas dulu sebelum mengambil foto. Nama ikut tercetak di foto.", "amber");
+  if (el) el.focus();
+  return false;
+}
+
 async function handlePhotoFile(key, inputEl) {
   const file = inputEl.files && inputEl.files[0];
   if (!file) return;
+  if (!requireOfficerForPhoto("officer")) { inputEl.value = ""; return; }
+  const item = floorItems(currentSection, currentFloor).find(it => String(it.id) === String(key));
   uploadingPhotoKey = key;
   renderItems();
   try {
-    const base64 = await compressImageToBase64(file, 1000, 0.7);
+    const base64 = await compressImageToBase64(file, 1000, 0.7, "", [`${currentSection} · Lantai ${currentFloor}`, item ? item.label : ""]);
     const res = await gasPost("uploadPhoto", {
       filename: `item_${key}_${Date.now()}.jpg`,
       mimeType: "image/jpeg",
