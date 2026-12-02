@@ -1,6 +1,8 @@
 /* ============ RIWAYAT ============ */
 function renderRiwayat() {
   const filterDate = document.getElementById("filterDate").value;
+  syncKalender("filterDate");
+  renderSide();
   let logs = [...data.logs].sort((a, b) => new Date(b.time) - new Date(a.time));
   const counts = {};
   logs.forEach(l => { const d = logDateStr(l.time); if (d) counts[d] = (counts[d] || 0) + 1; });

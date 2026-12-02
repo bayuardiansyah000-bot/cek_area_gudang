@@ -1,9 +1,16 @@
   <!-- ============ RIWAYAT ============ -->
   <div id="view-riwayat" class="hidden space-y-4">
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center gap-2">
-      <label class="text-xs font-semibold text-slate-600">Filter tanggal:</label>
-      <input type="date" id="filterDate" class="text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
-      <button onclick="clearFilter()" class="text-xs text-blue-600 hover:underline">Hari ini</button>
+      <span class="w-full text-xs font-semibold text-slate-600">Tanggal riwayat</span>
+      <div class="relative w-full sm:w-auto">
+        <input type="hidden" id="filterDate" />
+        <button type="button" id="filterDateBtn" onclick="toggleKalender('filterDate')" aria-haspopup="dialog" aria-expanded="false" class="w-full sm:w-auto inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50">
+          <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+          <span data-kalender-text class="truncate"></span>
+          <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 ml-auto shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="filterDatePop" data-kalender-pop role="dialog" aria-label="Pilih tanggal riwayat" class="hidden absolute z-30 left-0 top-full mt-2 w-[19rem] max-w-[calc(100vw-3rem)] bg-white rounded-2xl border border-slate-200 shadow-xl p-3"></div>
+      </div>
       <div id="riwayatDates" class="w-full flex gap-2 overflow-x-auto pb-1"></div>
     </div>
     <p class="text-[11px] text-slate-500 text-center -mt-2">Klik kartu untuk detail · tombol Revisi ada di dalam detail</p>

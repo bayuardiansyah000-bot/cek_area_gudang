@@ -2,6 +2,7 @@
 function rekapRange() {
   const input = document.getElementById("rekapDate");
   if (!input.value) input.value = todayStr();
+  syncKalender("rekapDate");
   return { from: input.value, to: input.value };
 }
 function fmtShortDate(dateStr) {

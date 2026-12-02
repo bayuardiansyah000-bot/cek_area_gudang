@@ -2,11 +2,16 @@
   <div id="view-rekap" class="hidden space-y-4">
     <div class="bg-white rounded-2xl border border-slate-200 p-4">
       <div class="flex flex-wrap items-end gap-2">
-        <label class="block">
-          <span class="text-[11px] font-semibold text-slate-500">Tanggal</span>
-          <input type="date" id="rekapDate" onchange="renderRekap()" class="mt-1 block text-sm border border-slate-300 rounded-lg px-3 h-10" />
-        </label>
-        <button onclick="document.getElementById('rekapDate').value = todayStr(); renderRekap()" class="text-sm h-10 px-3 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Hari ini</button>
+        <div class="relative w-full sm:w-auto">
+          <span class="block text-[11px] font-semibold text-slate-500">Tanggal</span>
+          <input type="hidden" id="rekapDate" onchange="renderRekap()" />
+          <button type="button" id="rekapDateBtn" onclick="toggleKalender('rekapDate')" aria-haspopup="dialog" aria-expanded="false" class="mt-1 w-full sm:w-auto inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            <span data-kalender-text class="truncate"></span>
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 ml-auto shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="rekapDatePop" data-kalender-pop role="dialog" aria-label="Pilih tanggal laporan" class="hidden absolute z-30 left-0 top-full mt-2 w-[19rem] max-w-[calc(100vw-3rem)] bg-white rounded-2xl border border-slate-200 shadow-xl p-3"></div>
+        </div>
         <button id="btnExport" onclick="exportExcel()" class="ml-auto inline-flex items-center gap-1.5 text-sm bg-emerald-700 hover:bg-emerald-800 text-white px-4 h-10 rounded-lg font-semibold">
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Export Excel
