@@ -89,7 +89,9 @@ function renderPending() {
 function renderSide() {
   const activity = document.getElementById("sideActivity");
   if (activity) {
-    const today = todayStr();
+    const inRiwayat = !document.getElementById("view-riwayat").classList.contains("hidden");
+    const today = (inRiwayat && document.getElementById("filterDate").value) || todayStr();
+    const dayTitle = today === todayStr() ? "hari ini" : fmtDateLabel(today);
     const byOfficer = new Map();
     data.logs.filter(l => l && l.time && logDateStr(l.time) === today).forEach(l => {
       logItems(l).forEach(it => {
@@ -125,7 +127,7 @@ function renderSide() {
     };
     morph(activity, `
       <div class="flex items-center justify-between gap-2">
-        <div class="text-[11px] uppercase tracking-widest text-slate-500 font-bold">Aktivitas hari ini</div>
+        <div class="text-[11px] uppercase tracking-widest text-slate-500 font-bold">Aktivitas ${esc(dayTitle)}</div>
         ${officers.length ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${officers.length} petugas</span>` : ""}
       </div>
       <div class="mt-2 space-y-2.5 text-xs">
@@ -141,7 +143,7 @@ function renderSide() {
                 </button>
                 ${findingsHtml(o.ngItems)}
               </div>`).join("")
-          : `<div class="text-slate-500">Belum ada aktivitas hari ini.</div>`}
+          : `<div class="text-slate-500">Belum ada aktivitas ${esc(dayTitle)}.</div>`}
       </div>`);
   }
 }
