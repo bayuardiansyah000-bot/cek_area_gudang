@@ -47,7 +47,7 @@ function renderRiwayat() {
                     <div class="flex-1 min-w-0">
                       <div class="font-semibold text-sm flex items-center gap-1.5 flex-wrap">
                         ${esc(l.section)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">L${l.floor}</span>
-                        ${l.revisionCount ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold">REV ${l.revisionCount}x${l.revisedBy ? ` · ${esc(l.revisedBy)}` : ''}</span>` : ''}
+                        ${l.revisionCount ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold">REV ${l.revisionCount}x · ${esc(l.revisedBy || "System")}</span>` : ''}
                       </div>
                       <div class="text-xs text-slate-500 mt-0.5">
                         <span class="font-medium text-slate-600">${esc(l.area || '-')}</span> · ${esc([...new Map(logItems(l).map(it => String(it.officer || l.officer || "").trim()).filter(Boolean).map(n => [n.toLowerCase(), n])).values()].join(", ") || l.officer || "-")} ·${fmtTime(l.time, {hour:"2-digit",minute:"2-digit"})}
@@ -193,7 +193,7 @@ function renderLogDetail(l) {
       </div>
       ${l.revisedAt ? `
         <div class="text-[10px] text-blue-600 flex items-center justify-between">
-          <span>Direvisi ${l.revisionCount}x${l.revisedBy ? ` oleh <b>${esc(l.revisedBy)}</b>` : ""}</span>
+          <span>Direvisi ${l.revisionCount}x oleh <b>${esc(l.revisedBy || "System")}</b></span>
           <span>${fmtDateTime(l.revisedAt)}</span>
         </div>` : ""}
       <button data-id="${l.id}" onclick="reviseLog(this.dataset.id)" class="mt-1 w-full text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg shadow">
