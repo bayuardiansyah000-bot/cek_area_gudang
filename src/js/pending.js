@@ -86,7 +86,42 @@ function renderPending() {
 }
 
 /* ============ SIDEBAR KANAN ============ */
+function renderSideNg() {
+  const box = document.getElementById("sideNg");
+  if (!box) return;
+  const open = [];
+  data.logs.forEach(l => {
+    if (!l || !Array.isArray(l.items)) return;
+    l.items.forEach(it => {
+      if (it && it.val === "NG" && it.repairStatus !== "SELESAI") open.push({ log: l, item: it });
+    });
+  });
+  open.sort((a, b) => String(a.log.time).localeCompare(String(b.log.time)));
+  const today = todayStr();
+  box.hidden = !open.length;
+  morph(box, open.length ? `
+    <div class="bg-white rounded-2xl border border-rose-200 shadow-sm p-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-rose-700">NG belum diperbaiki</div>
+        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white tabular-nums">${open.length}</span>
+      </div>
+      <div class="mt-2 space-y-1.5">
+        ${open.map(({ log, item }) => {
+          const day = logDateStr(log.time);
+          const age = Math.round((new Date(today) - new Date(day)) / 86400000);
+          return `
+            <button data-log="${esc(log.id)}" data-item="${esc(item.id)}" onclick="openRepairForm(this.dataset.log, this.dataset.item)" class="w-full text-left rounded-lg bg-rose-50 border border-rose-200 p-2 hover:bg-rose-100">
+              <span class="block text-xs font-semibold text-rose-900 leading-snug">${esc(item.label || item.id)}</span>
+              <span class="block text-[11px] text-slate-600 mt-0.5">${esc(log.section || "-")} · L${Number(log.floor) || "-"} · ${esc(fmtShortDate(day))}${age > 0 ? ` <b class="text-rose-700">(${age} hari)</b>` : ""}</span>
+              ${item.note ? `<span class="block text-[11px] italic text-rose-700 mt-0.5">"${esc(item.note)}"</span>` : ""}
+              <span class="block text-[11px] font-semibold text-rose-700 mt-1">Catat perbaikan</span>
+            </button>`;
+        }).join("")}
+      </div>
+    </div>` : "");
+}
 function renderSide() {
+  renderSideNg();
   const activity = document.getElementById("sideActivity");
   if (activity) {
     const inRiwayat = !document.getElementById("view-riwayat").classList.contains("hidden");
