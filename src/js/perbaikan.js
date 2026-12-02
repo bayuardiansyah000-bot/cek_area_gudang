@@ -78,11 +78,12 @@ async function handleRepairPhotoFile(inputEl) {
   if (!file || !repairLogId) return;
   const log = data.logs.find(l => l.id === repairLogId);
   if (!log) { toast("Data cek tidak ditemukan.", "rose"); return; }
+  if (!requireOfficerForPhoto("repairOfficer")) { inputEl.value = ""; return; }
   repairUploading = true;
   const photoLabel = document.getElementById("btnRepairPhoto");
   if (photoLabel) photoLabel.classList.add("opacity-50", "pointer-events-none");
   try {
-    const base64 = await compressImageToBase64(file, 1000, 0.7, document.getElementById("repairOfficer").value.trim());
+    const base64 = await compressImageToBase64(file, 1000, 0.7, document.getElementById("repairOfficer").value.trim(), [`Perbaikan · ${log.section} · Lantai ${log.floor}`, document.getElementById("repairItemLabel").textContent]);
     const res = await gasPost("uploadPhoto", {
       filename: `perbaikan_${repairItemId}_${Date.now()}.jpg`,
       mimeType: "image/jpeg",
@@ -174,15 +175,57 @@ function photoStampLines(officerOverride) {
   }).formatToParts(now);
   const get = t => (parts.find(p => p.type === t) || {}).value || "";
   const officer = String(officerOverride || (document.getElementById("officer") || {}).value || "").trim() || "(nama belum diisi)";
-  return [
-    `${get("weekday")}, ${get("day")}-${get("month")}-${get("year")}  ${get("hour")}:${get("minute")}:${get("second")}`,
-    `Oleh: ${officer}`
+  return {
+    officer,
+    when: `${get("weekday")}, ${get("day")}-${get("month")}-${get("year")} · ${get("hour")}:${get("minute")}:${get("second")} WIB`,
+  };
+}
+function fitStampText(ctx, text, maxWidth) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(cut + "…").width > maxWidth) cut = cut.slice(0, -1);
+  return cut.trimEnd() + "…";
+}
+function drawPhotoStamp(ctx, width, height, officerOverride, place) {
+  const { officer, when } = photoStampLines(officerOverride);
+  const base = Math.max(14, Math.round(Math.min(width / 40, height / 28)));
+  const pad = Math.round(base * 0.9);
+  const font = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  const rows = [
+    { text: officer, size: Math.round(base * 1.25), weight: 700, color: "#ffffff" },
+    { text: when, size: base, weight: 600, color: "#f1f5f9" },
+    ...(place || []).filter(Boolean).map(text => ({ text, size: Math.round(base * 0.9), weight: 500, color: "#cbd5e1" })),
   ];
+  const gap = Math.round(base * 0.3);
+  const textH = rows.reduce((sum, row) => sum + row.size * 1.2, 0) + gap * (rows.length - 1);
+  const bandH = textH + pad * 2;
+  const top = height - bandH;
+  const shade = ctx.createLinearGradient(0, top - pad, 0, height);
+  shade.addColorStop(0, "rgba(15,23,42,0)");
+  shade.addColorStop(0.3, "rgba(15,23,42,0.7)");
+  shade.addColorStop(1, "rgba(15,23,42,0.88)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, top - pad, width, bandH + pad);
+  const barW = Math.max(4, Math.round(base * 0.28));
+  ctx.fillStyle = "#F52800";
+  ctx.fillRect(pad, top + pad, barW, textH);
+  const x = pad + barW + Math.round(base * 0.6);
+  let y = top + pad;
+  ctx.textBaseline = "top";
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = Math.round(base * 0.25);
+  rows.forEach(row => {
+    ctx.font = `${row.weight} ${row.size}px ${font}`;
+    ctx.fillStyle = row.color;
+    ctx.fillText(fitStampText(ctx, row.text, width - x - pad), x, y);
+    y += row.size * 1.2 + gap;
+  });
+  ctx.shadowBlur = 0;
 }
 
 // Kompres foto di browser dulu sebelum dikirim (hemat kuota & lebih cepat di sinyal
 // gudang yang kadang kurang stabil), sekalian bubuhkan stempel hari/tanggal/jam/nama.
-function compressImageToBase64(file, maxWidth, quality, officerOverride) {
+function compressImageToBase64(file, maxWidth, quality, officerOverride, place) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const reader = new FileReader();
@@ -197,24 +240,7 @@ function compressImageToBase64(file, maxWidth, quality, officerOverride) {
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        // Stempel di pojok kanan bawah
-        const lines = photoStampLines(officerOverride);
-        const fontSize = Math.max(13, Math.round(canvas.width / 38));
-        const lineHeight = fontSize * 14 / 10;
-        ctx.font = `bold ${fontSize}px sans-serif`;
-        const textWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
-        const paddingX = 10, paddingY = 8;
-        const boxW = textWidth + paddingX * 2;
-        const boxH = lines.length * lineHeight + paddingY * 2;
-        const boxX = canvas.width - boxW - 10;
-        const boxY = canvas.height - boxH - 10;
-        ctx.fillStyle = "rgba(0,0,0,0.6)";
-        ctx.fillRect(boxX, boxY, boxW, boxH);
-        ctx.fillStyle = "#ffffff";
-        ctx.textBaseline = "top";
-        lines.forEach((line, i) => {
-          ctx.fillText(line, boxX + paddingX, boxY + paddingY + i * lineHeight);
-        });
+        drawPhotoStamp(ctx, canvas.width, canvas.height, officerOverride, place);
 
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
         resolve(dataUrl.split(",")[1]); // buang prefix "data:image/jpeg;base64,"
