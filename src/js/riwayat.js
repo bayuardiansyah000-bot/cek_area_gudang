@@ -2,6 +2,17 @@
 function renderRiwayat() {
   const filterDate = document.getElementById("filterDate").value;
   let logs = [...data.logs].sort((a, b) => new Date(b.time) - new Date(a.time));
+  const counts = {};
+  logs.forEach(l => { const d = logDateStr(l.time); if (d) counts[d] = (counts[d] || 0) + 1; });
+  const today = todayStr();
+  const yesterday = todayStr(new Date(Date.now() - 86400000));
+  const dates = [...new Set([today, yesterday, ...Object.keys(counts)])].sort().reverse().slice(0, 14);
+  const dayName = d => d === today ? "Hari ini" : d === yesterday ? "Kemarin" : new Date(d + "T12:00:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" });
+  morph(document.getElementById("riwayatDates"), dates.map(d => `
+    <button data-date="${d}" onclick="pickRiwayatDate(this.dataset.date)" aria-pressed="${d === filterDate}" class="shrink-0 text-left px-3 py-1.5 rounded-lg border text-xs ${d === filterDate ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}">
+      <span class="block font-semibold whitespace-nowrap">${dayName(d)}</span>
+      <span class="block text-[10px] ${d === filterDate ? "text-slate-300" : "text-slate-500"}">${counts[d] ? counts[d] + " cek" : "kosong"}</span>
+    </button>`).join(""));
   if (filterDate) logs = logs.filter(l => logDateStr(l.time) === filterDate);
 
   const el = document.getElementById("riwayatList");
@@ -187,6 +198,11 @@ function renderLogDetail(l) {
         Revisi Hasil Cek
       </button>
     </div>`;
+}
+function pickRiwayatDate(date) {
+  document.getElementById("filterDate").value = date;
+  expandedLogId = null;
+  renderRiwayat();
 }
 function clearFilter() {
   document.getElementById("filterDate").value = todayStr();
