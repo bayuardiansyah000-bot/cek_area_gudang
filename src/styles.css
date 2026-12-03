@@ -47,9 +47,9 @@ body > div > img { display: inline; }
   justify-content: space-between;
   align-items: baseline;
   gap: 4mm;
-  padding-bottom: 2mm;
-  border-bottom: 0.4mm solid #000;
-  font-size: 11pt;
+  padding-bottom: 2.5mm;
+  border-bottom: 0.5mm solid #000;
+  font-size: 15pt;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.2pt;
