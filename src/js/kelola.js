@@ -6,6 +6,47 @@ function itemRukos(item) {
 function itemFloors(item) {
   return (item.floors && item.floors.length) ? item.floors : [1];
 }
+/* ============ CETAK LABEL A6 LANDSCAPE ============ */
+function printFloorText(item) {
+  const floors = (item.floors && item.floors.length) ? [...item.floors].sort((a, b) => a - b) : [1];
+  return "Lantai " + floors.join(", ");
+}
+function fitPrintName() {
+  const bodyEl = document.querySelector(".print-label-body");
+  const nameEl = document.getElementById("printItemName");
+  if (!bodyEl || !nameEl) return;
+  let size = 34;
+  nameEl.style.fontSize = size + "pt";
+  while (size > 14 && (
+    nameEl.scrollHeight > bodyEl.clientHeight - 4 ||
+    nameEl.scrollWidth > bodyEl.clientWidth
+  )) {
+    size -= 1;
+    nameEl.style.fontSize = size + "pt";
+  }
+}
+function printItemLabel(section, itemId) {
+  const item = getItems(section).find(it => String(it.id) === String(itemId));
+  if (!item) { toast("Item tidak ditemukan", "rose"); return; }
+  const area = document.getElementById("printArea");
+  area.innerHTML = `
+    <div class="print-label">
+      <div class="print-label-head">
+        <span>${esc(printFloorText(item))}</span>
+        <span>${esc(section)}</span>
+      </div>
+      <div class="print-label-body">
+        <div class="print-label-name" id="printItemName">${esc(item.label)}</div>
+      </div>
+    </div>`;
+  fitPrintName();
+  const cleanup = () => {
+    area.innerHTML = "";
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  window.print();
+}
 function kelolaFilterRow(label, values, selected, onclick) {
   return `
     <div role="group" aria-label="Filter ${label}" class="flex flex-wrap gap-1.5">
@@ -108,6 +149,8 @@ function renderKelola() {
           <div class="flex gap-1 mt-1">${chips}</div>
         </div>
         <div class="flex gap-1 shrink-0">
+          <button data-sec="${esc(kelolaSection)}" data-id="${esc(item.id)}" onclick="printItemLabel(this.dataset.sec, this.dataset.id)"
+            class="text-xs bg-slate-50 text-slate-700 border border-slate-200 px-2 py-1 rounded-lg hover:bg-slate-100">Cetak</button>
           <button data-sec="${esc(kelolaSection)}" data-id="${esc(item.id)}" onclick="openItemForm(this.dataset.sec, this.dataset.id)"
             class="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded-lg hover:bg-blue-100">Ubah</button>
           <button data-sec="${esc(kelolaSection)}" data-id="${esc(item.id)}" onclick="deleteItem(this.dataset.sec, this.dataset.id)"

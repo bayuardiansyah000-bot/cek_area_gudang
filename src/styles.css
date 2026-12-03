@@ -21,6 +21,72 @@ body > div > img { display: inline; }
 .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
 @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 .slide-down { animation: slideDown 0.3s ease-out; }
+
+/* ===== CETAK LABEL A6 LANDSCAPE (150 x 100 mm) ===== */
+@page { size: 150mm 100mm; margin: 0; }
+#printArea {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.print-label {
+  width: 150mm;
+  height: 100mm;
+  padding: 6mm;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+}
+.print-label-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4mm;
+  padding-bottom: 2mm;
+  border-bottom: 0.4mm solid #000;
+  font-size: 11pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2pt;
+}
+.print-label-head span:first-child { white-space: nowrap; }
+.print-label-head span:last-child { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.print-label-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+}
+.print-label-name {
+  width: 100%;
+  font-weight: 800;
+  line-height: 1.12;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body > *:not(#printArea) { display: none !important; }
+  #printArea {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    z-index: auto !important;
+  }
+  .print-label { page-break-inside: avoid; }
+}
 @keyframes expand { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .expand { animation: expand 0.2s ease-out; }
 @keyframes fadeIn { from { opacity: 0; } }
