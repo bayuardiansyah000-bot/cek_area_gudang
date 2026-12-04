@@ -104,7 +104,7 @@ async function downloadLaporanPng() {
       windowWidth: REPORT_WIDTH,
       onclone: (doc, el) => {
         doc.body.replaceChildren(el);
-        doc.head.insertAdjacentHTML("beforeend", "<style>* { font-variant-numeric: normal !important; }</style>");
+        doc.head.insertAdjacentHTML("beforeend", "<style>* { font-variant-numeric: normal !important; } [data-report-hide] { display: none !important; }</style>");
         el.style.cssText = `width:${REPORT_WIDTH}px;padding:20px;`;
       },
     });

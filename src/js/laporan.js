@@ -93,25 +93,98 @@ function progressTone(done, target) {
   if (target && done >= target) return "done";
   return done > 0 ? "partial" : "none";
 }
+function datesInRange(from, to) {
+  const today = todayStr();
+  const end = to && to < today ? to : today;
+  const start = from || data.logs.map(l => logDateStr(l.time)).filter(Boolean).sort()[0] || end;
+  if (start > end) return [];
+  const out = [];
+  for (let t = Date.parse(start + "T00:00:00Z"), last = Date.parse(end + "T00:00:00Z"); t <= last; t += 86400000) {
+    out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return out;
+}
+function uncheckedGroups(from, to) {
+  const dates = datesInRange(from, to);
+  if (!dates.length) return [];
+  const filled = new Set();
+  logsInRange(from, to).forEach(l => {
+    const day = logDateStr(l.time);
+    if (!day) return;
+    logItems(l).forEach(it => {
+      if (!it || !it.val) return;
+      filled.add(`${day}|${l.section}|${Number(l.floor)}|${it.id || it.label}`);
+    });
+  });
+  const order = name => (data.sectionMeta[name] ? data.sectionMeta[name].sortOrder : 9999);
+  const groups = [];
+  getAllCombos().forEach(c => {
+    const items = floorItems(c.section, c.floor);
+    if (!items.length) return;
+    const missing = [];
+    dates.forEach(day => items.forEach(it => {
+      const key = `${day}|${c.section}|${c.floor}|${it.id || it.label}`;
+      if (!filled.has(key)) missing.push(it);
+    }));
+    if (missing.length) groups.push({ section: c.section, floor: c.floor, items: missing });
+  });
+  return groups.sort((a, b) => order(a.section) - order(b.section) || a.section.localeCompare(b.section) || a.floor - b.floor);
+}
+function openUncheckedList() {
+  const { from, to } = rekapRange();
+  const groups = uncheckedGroups(from, to);
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  document.getElementById("uncheckedSubtitle").textContent = `${rekapPeriodLabel(from, to)} · ${total} item belum dicek`;
+  const list = document.getElementById("uncheckedList");
+  list.innerHTML = groups.length
+    ? groups.map(g => `
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 border-b border-slate-200">
+            <div class="text-xs font-bold text-slate-800">${esc(g.section)} <span class="font-normal text-slate-500">· Lantai ${g.floor}</span></div>
+            <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 tabular-nums">${g.items.length}</span>
+          </div>
+          <ol class="divide-y divide-slate-100">
+            ${g.items.map((it, i) => `
+              <li class="flex items-start gap-2 px-3 py-2 text-xs text-slate-700">
+                <span class="shrink-0 w-4 text-right tabular-nums text-slate-400">${i + 1}.</span>
+                <span class="min-w-0 break-words leading-snug">${esc(it.label || it.id || "-")}</span>
+              </li>`).join("")}
+          </ol>
+        </div>`).join("")
+    : `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-6 text-center text-sm text-emerald-800 font-semibold">Semua item sudah dicek pada tanggal ini.</div>`;
+  document.getElementById("uncheckedModal").classList.remove("hidden");
+  document.getElementById("uncheckedTitle").focus({ preventScroll: true });
+}
+function closeUncheckedList() {
+  document.getElementById("uncheckedModal").classList.add("hidden");
+}
+document.getElementById("uncheckedModal").addEventListener("click", e => {
+  if (e.target.id === "uncheckedModal") closeUncheckedList();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !document.getElementById("uncheckedModal").classList.contains("hidden")) closeUncheckedList();
+});
 
 function renderRekap() {
   const { from, to } = rekapRange();
   const stats = rekapStats(from, to);
   const pct = pctOf(stats.done, stats.target);
   const remaining = Math.max(0, stats.target - stats.done);
-  const tile = (label, value, tone, sub, extra = "") => {
+  const tile = (label, value, tone, sub, extra = "", onclick = "") => {
     const tones = {
       slate: "bg-slate-50 text-slate-900",
       emerald: "bg-emerald-50 text-emerald-800",
       rose: "bg-rose-50 text-rose-800",
       amber: "bg-amber-50 text-amber-800",
     };
-    return `
-      <div class="rounded-xl px-3 py-2.5 ${tones[tone]} ${extra}">
+    const inner = `
         <div class="text-[11px] font-semibold opacity-80">${label}</div>
         <div class="text-2xl font-bold leading-tight tabular-nums">${value}</div>
         ${sub ? `<div class="text-[11px] opacity-75">${sub}</div>` : ""}
-      </div>`;
+        ${onclick ? `<div data-report-hide class="mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold underline decoration-dotted underline-offset-2">Lihat daftar<svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>` : ""}`;
+    return onclick
+      ? `<button type="button" onclick="${onclick}" aria-haspopup="dialog" class="text-left w-full rounded-xl px-3 py-2.5 ${tones[tone]} ${extra} hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">${inner}</button>`
+      : `<div class="rounded-xl px-3 py-2.5 ${tones[tone]} ${extra}">${inner}</div>`;
   };
   const followUp = stats.open
     ? `<p class="text-sm text-amber-800 mt-1">${stats.open} item NG belum diperbaiki. Lihat daftar temuan di bawah.</p>`
@@ -124,7 +197,7 @@ function renderRekap() {
       <div class="h-2 bg-slate-100 rounded-full mt-3 overflow-hidden"><div class="h-full ${pct === 100 ? "bg-emerald-500" : "bg-amber-500"}" style="width:${pct}%"></div></div>
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3">
         ${tile("Item dicek", `${stats.done}/${stats.target}`, "slate", `${pct}% selesai`, "col-span-2 sm:col-span-1")}
-        ${tile("Belum dicek", remaining, remaining ? "rose" : "emerald", remaining ? "item tersisa" : "semua sudah dicek")}
+        ${tile("Belum dicek", remaining, remaining ? "rose" : "emerald", remaining ? "item tersisa" : "semua sudah dicek", "", remaining ? "openUncheckedList()" : "")}
         ${tile("OK", stats.ok, "emerald")}
         ${tile("NG (temuan)", stats.ng, stats.ng ? "rose" : "slate")}
         ${tile("NG belum diperbaiki", stats.open, stats.open ? "amber" : "slate")}
