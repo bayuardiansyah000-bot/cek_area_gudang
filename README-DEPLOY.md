@@ -189,3 +189,4 @@ Kembali ke backend Apps Script tanpa mengubah kode:
 - Semua tulis/PIN/foto lewat Edge Function `cek-api`.
 - Retensi foto 30 hari dijalankan oleh `cleanup.sql`;Riwayat tetap tersimpan.
 - Zona waktu aplikasi `Asia/Jakarta`; timestamp di database ISO UTC.
+- Hari operasional berganti pukul **03:00 WIB**: cek pukul 00:00–02:59 masuk tanggal operasional sebelumnya. Aturannya ada di `OPS_DAY_START_HOUR` (`src/js/helpers.js` dan `backend/supabase/functions/cek-api/index.ts`) dan harus sama di kedua tempat.
