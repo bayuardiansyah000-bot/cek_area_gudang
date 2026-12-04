@@ -33,12 +33,14 @@ function floorsForSection(sec) {
 }
 const APP_TZ = "Asia/Jakarta"; // zona waktu operasional (WIB)
 const OPS_DAY_START_HOUR = 3; // hari operasional berganti pukul 03:00 WIB
+const dateFormatters = {};
 
 function dateStrInTZ(d = new Date(), tz = APP_TZ) {
   if (!(d instanceof Date) || isNaN(d.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const fmt = dateFormatters[tz] ||= new Intl.DateTimeFormat("en-US", {
     timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(d);
+  });
+  const parts = fmt.formatToParts(d);
   const get = t => (parts.find(p => p.type === t) || {}).value || "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }

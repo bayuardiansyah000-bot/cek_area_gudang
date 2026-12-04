@@ -11,6 +11,7 @@ function populateAreaOptions() {
 
 /* ============ CLOCK ============ */
 let lastClockSub = "";
+let lastOpsDay = todayStr();
 function updateClock() {
   document.getElementById("clock").textContent = fmtTime(new Date()) + " WIB";
   const sub = document.getElementById("clockSub");
@@ -24,6 +25,16 @@ function updateClock() {
     sub.classList.toggle("text-amber-600", nightShift);
     sub.classList.toggle("font-semibold", nightShift);
     sub.classList.toggle("text-slate-500", !nightShift);
+  }
+  if (ops !== lastOpsDay) {
+    const prev = lastOpsDay;
+    lastOpsDay = ops;
+    const filterDate = document.getElementById("filterDate");
+    const rekapDate = document.getElementById("rekapDate");
+    if (filterDate && filterDate.value === prev) filterDate.value = ops;
+    if (rekapDate && rekapDate.value === prev) rekapDate.value = ops;
+    if (typeof refreshFromServer === "function") refreshFromServer({ silent: true });
+    else renderAll();
   }
 }
 setInterval(updateClock, 1000);
