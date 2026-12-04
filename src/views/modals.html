@@ -117,3 +117,20 @@
   </div>
 </div>
 
+<!-- MODAL TEMUAN NG -->
+<div id="ngModal" class="hidden fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl max-h-[92vh] flex flex-col" role="dialog" aria-modal="true" aria-labelledby="ngModalTitle">
+    <div class="flex items-start justify-between gap-3 p-4 border-b border-slate-100">
+      <div class="min-w-0">
+        <h3 id="ngModalTitle" tabindex="-1" class="font-bold text-slate-800 outline-none">Daftar temuan NG</h3>
+        <p id="ngModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
+      </div>
+      <button onclick="closeNgList()" aria-label="Tutup" class="text-slate-400 hover:text-slate-700 text-2xl leading-none shrink-0">&times;</button>
+    </div>
+    <div id="ngModalList" class="p-4 overflow-y-auto space-y-3"></div>
+    <div class="p-4 pt-0">
+      <button onclick="closeNgList()" class="w-full text-sm px-4 py-2.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 font-semibold">Tutup</button>
+    </div>
+  </div>
+</div>
+

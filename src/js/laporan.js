@@ -161,8 +161,58 @@ function closeUncheckedList() {
 document.getElementById("uncheckedModal").addEventListener("click", e => {
   if (e.target.id === "uncheckedModal") closeUncheckedList();
 });
+function openNgList() {
+  const { from, to } = rekapRange();
+  const stats = rekapStats(from, to);
+  const findings = [...stats.findings].sort((a, b) =>
+    (a.repaired - b.repaired) || (new Date(b.item.time || b.log.time) - new Date(a.item.time || a.log.time)));
+  const order = name => (data.sectionMeta[name] ? data.sectionMeta[name].sortOrder : 9999);
+  const groups = new Map();
+  findings.forEach(f => {
+    const key = `${f.log.section}|${Number(f.log.floor)}`;
+    if (!groups.has(key)) groups.set(key, { section: f.log.section, floor: Number(f.log.floor), findings: [] });
+    groups.get(key).findings.push(f);
+  });
+  const grouped = [...groups.values()].sort((a, b) =>
+    order(a.section) - order(b.section) || a.section.localeCompare(b.section) || a.floor - b.floor);
+  const total = findings.length;
+  document.getElementById("ngModalSubtitle").textContent =
+    `${rekapPeriodLabel(from, to)} · ${total} temuan NG${stats.open ? ` · ${stats.open} belum diperbaiki` : ""}`;
+  document.getElementById("ngModalList").innerHTML = total
+    ? grouped.map(g => `
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 border-b border-slate-200">
+            <div class="text-xs font-bold text-slate-800">${esc(g.section)} <span class="font-normal text-slate-500">· Lantai ${g.floor}</span></div>
+            <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 tabular-nums">${g.findings.length}</span>
+          </div>
+          <ol class="divide-y divide-slate-100">
+            ${g.findings.map((f, i) => {
+              const note = f.item.note || f.log.note || "";
+              return `
+                <li class="flex items-start gap-2 px-3 py-2 text-xs text-slate-700">
+                  <span class="shrink-0 w-4 text-right tabular-nums text-slate-400">${i + 1}.</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-slate-900 leading-snug break-words">${esc(f.item.label || f.item.id || "-")}</span>
+                    <span class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${f.repaired ? "bg-emerald-100 text-emerald-700" : "bg-amber-200 text-amber-900"}">${f.repaired ? "Sudah diperbaiki" : "Belum diperbaiki"}</span>
+                    ${note ? `<span class="block text-rose-800 mt-1 leading-snug break-words">"${esc(note)}"</span>` : ""}
+                  </span>
+                </li>`;
+            }).join("")}
+          </ol>
+        </div>`).join("")
+    : `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-6 text-center text-sm text-emerald-800 font-semibold">Tidak ada temuan NG pada tanggal ini.</div>`;
+  document.getElementById("ngModal").classList.remove("hidden");
+  document.getElementById("ngModalTitle").focus({ preventScroll: true });
+}
+function closeNgList() {
+  document.getElementById("ngModal").classList.add("hidden");
+}
+document.getElementById("ngModal").addEventListener("click", e => {
+  if (e.target.id === "ngModal") closeNgList();
+});
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !document.getElementById("uncheckedModal").classList.contains("hidden")) closeUncheckedList();
+  if (e.key === "Escape" && !document.getElementById("ngModal").classList.contains("hidden")) closeNgList();
 });
 
 function renderRekap() {
@@ -187,7 +237,7 @@ function renderRekap() {
       : `<div class="rounded-xl px-3 py-2.5 ${tones[tone]} ${extra}">${inner}</div>`;
   };
   const followUp = stats.open
-    ? `<p class="text-sm text-amber-800 mt-1">${stats.open} item NG belum diperbaiki. Lihat daftar temuan di bawah.</p>`
+    ? `<p class="text-sm text-amber-800 mt-1">${stats.open} item NG belum diperbaiki · klik kartu NG (temuan) untuk melihat daftarnya.</p>`
     : stats.findings.length ? `<p class="text-sm text-emerald-700 mt-1">Semua temuan sudah diperbaiki.</p>` : "";
   morph(document.getElementById("rekapSummary"), `
     <div class="bg-white rounded-2xl border border-slate-200 p-4">
@@ -195,12 +245,11 @@ function renderRekap() {
       <p class="text-base text-slate-800 mt-1"><b>${stats.done} dari ${stats.target} item</b> sudah dicek (${pct}%)${remaining ? `, <b class="text-rose-700">${remaining} belum dicek</b>` : ""}.</p>
       ${followUp}
       <div class="h-2 bg-slate-100 rounded-full mt-3 overflow-hidden"><div class="h-full ${pct === 100 ? "bg-emerald-500" : "bg-amber-500"}" style="width:${pct}%"></div></div>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
         ${tile("Item dicek", `${stats.done}/${stats.target}`, "slate", `${pct}% selesai`, "col-span-2 sm:col-span-1")}
         ${tile("Belum dicek", remaining, remaining ? "rose" : "emerald", remaining ? "item tersisa" : "semua sudah dicek", "", remaining ? "openUncheckedList()" : "")}
         ${tile("OK", stats.ok, "emerald")}
-        ${tile("NG (temuan)", stats.ng, stats.ng ? "rose" : "slate")}
-        ${tile("NG belum diperbaiki", stats.open, stats.open ? "amber" : "slate")}
+        ${tile("NG (temuan)", stats.ng, stats.ng ? "rose" : "slate", stats.ng ? (stats.open ? `${stats.open} belum diperbaiki` : "semua sudah diperbaiki") : "", "", stats.ng ? "openNgList()" : "")}
       </div>
     </div>`);
 
@@ -246,29 +295,6 @@ function renderRekap() {
 
   morph(document.getElementById("rekapFokus"), fokusHtml(stats, from === todayStr()));
   morph(document.getElementById("rekapItems"), checkedItemsHtml(stats.checkedItems));
-
-  const findings = [...stats.findings].sort((a, b) =>
-    (a.repaired - b.repaired) || (new Date(b.item.time || b.log.time) - new Date(a.item.time || a.log.time)));
-  morph(document.getElementById("rekapTemuan"), findings.length
-    ? findings.map(({ log, item, repaired, lastRepair }) => {
-        const note = item.note || log.note || "";
-        const photo = item.photo && item.photo.thumb ? item.photo : null;
-        return `
-          <div class="rounded-xl border ${repaired ? "border-slate-200" : "border-amber-300 bg-amber-50/50"} p-3 flex gap-3">
-            ${photo ? `<img src="${esc(photo.thumb)}" data-url="${esc(photo.view || photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" alt="Foto temuan" class="w-14 h-14 rounded-lg object-cover border border-slate-300 cursor-pointer shrink-0">` : ""}
-            <div class="min-w-0 flex-1">
-              <div class="flex items-start justify-between gap-2">
-                <div class="font-semibold text-sm text-slate-900 leading-snug">${esc(item.label || "-")}</div>
-                <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded ${repaired ? "bg-emerald-100 text-emerald-700" : "bg-amber-200 text-amber-900"}">${repaired ? "Sudah diperbaiki" : "Belum diperbaiki"}</span>
-              </div>
-              <div class="text-xs text-slate-500 mt-0.5">${esc(log.section)} · Lantai ${log.floor} · ${fmtDateTime(item.time || log.time)} · oleh ${esc(item.officer || log.officer || "-")}</div>
-              ${note ? `<div class="text-xs text-rose-800 mt-1.5"><b>Temuan:</b> ${esc(note)}</div>` : ""}
-              ${repaired && lastRepair ? `<div class="text-xs text-emerald-800 mt-1"><b>Perbaikan:</b> ${esc(lastRepair.note || "-")} · ${esc(lastRepair.officer || "-")}, ${fmtDateTime(lastRepair.time)}</div>` : ""}
-              ${!repaired && item.id ? `<button data-log="${esc(log.id)}" data-item="${esc(item.id)}" onclick="openRepairForm(this.dataset.log, this.dataset.item)" class="mt-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 px-3 h-8 rounded-lg">Catat Perbaikan</button>` : ""}
-            </div>
-          </div>`;
-      }).join("")
-    : `<div class="text-xs text-slate-500">Tidak ada temuan di periode ini.</div>`);
 }
 
 const EXCELJS_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
