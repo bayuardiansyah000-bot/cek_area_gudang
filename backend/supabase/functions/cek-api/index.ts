@@ -55,15 +55,22 @@ function isoOf(v: any): string {
   const d = new Date(v);
   return isNaN(d.getTime()) ? isoNow() : d.toISOString();
 }
-function wibDate(iso: string): string {
+function dateInWib(d: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date(iso));
+  }).formatToParts(d);
   const get = (t: string) => parts.find((p) => p.type === t)?.value || "";
   return `${get("year")}-${get("month")}-${get("day")}`;
+}
+function wibDate(iso: string): string {
+  return dateInWib(new Date(iso));
+}
+const OPS_DAY_START_HOUR = 3; // hari operasional berganti pukul 03:00 WIB
+function opsDate(iso: string): string {
+  return dateInWib(new Date(new Date(iso).getTime() - OPS_DAY_START_HOUR * 3600000));
 }
 function normVal(v: any): "OK" | "NG" {
   const s = str(v).toUpperCase();
@@ -268,7 +275,7 @@ function buildRows(args: {
       section: args.section,
       floor: args.floor,
       shift: args.shift || "Shift 1",
-      tanggal: wibDate(itemTime),
+      tanggal: args.tanggal || opsDate(itemTime),
       timestamp: itemTime,
       nama_petugas: str(it.officer) || args.officer,
       id_item: str(it.id) || `item_${i + 1}`,
@@ -348,7 +355,7 @@ async function addLog(p: any): Promise<any> {
     time: str(it.time),
   }));
   const time = isoOf(incoming[0]?.time);
-  const date = wibDate(time);
+  const date = opsDate(time);
 
   const existing = query<any[]>(
     await db

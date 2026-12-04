@@ -10,8 +10,21 @@ function populateAreaOptions() {
 }
 
 /* ============ CLOCK ============ */
+let lastClockSub = "";
 function updateClock() {
   document.getElementById("clock").textContent = fmtTime(new Date()) + " WIB";
+  const sub = document.getElementById("clockSub");
+  if (!sub) return;
+  const ops = todayStr();
+  const nightShift = ops !== dateStrInTZ();
+  const label = nightShift ? `Hari operasional · ${ops.split("-").reverse().join("/")}` : "Waktu setempat";
+  if (label !== lastClockSub) {
+    lastClockSub = label;
+    sub.textContent = label;
+    sub.classList.toggle("text-amber-600", nightShift);
+    sub.classList.toggle("font-semibold", nightShift);
+    sub.classList.toggle("text-slate-500", !nightShift);
+  }
 }
 setInterval(updateClock, 1000);
 updateClock();

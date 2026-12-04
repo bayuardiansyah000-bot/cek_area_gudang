@@ -32,6 +32,7 @@ function floorsForSection(sec) {
   return [...set].sort();
 }
 const APP_TZ = "Asia/Jakarta"; // zona waktu operasional (WIB)
+const OPS_DAY_START_HOUR = 3; // hari operasional berganti pukul 03:00 WIB
 
 function dateStrInTZ(d = new Date(), tz = APP_TZ) {
   if (!(d instanceof Date) || isNaN(d.getTime())) return "";
@@ -41,13 +42,18 @@ function dateStrInTZ(d = new Date(), tz = APP_TZ) {
   const get = t => (parts.find(p => p.type === t) || {}).value || "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
+// Tanggal hari operasional: pukul 00:00–02:59 WIB masih dihitung hari sebelumnya.
+function opsDateStr(d = new Date(), tz = APP_TZ, startHour = OPS_DAY_START_HOUR) {
+  if (!(d instanceof Date) || isNaN(d.getTime())) return "";
+  return dateStrInTZ(new Date(d.getTime() - startHour * 3600000), tz);
+}
 function todayStr(d = new Date()) {
-  return dateStrInTZ(d);
+  return opsDateStr(d);
 }
 function logDateStr(iso) {
   if (!iso) return "";
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : dateStrInTZ(d);
+  return isNaN(d.getTime()) ? "" : opsDateStr(d);
 }
 function fmtDateTime(value) {
   const d = value instanceof Date ? value : new Date(value);
