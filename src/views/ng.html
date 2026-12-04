@@ -1,0 +1,51 @@
+  <!-- ============ TEMUAN NG ============ -->
+  <div id="view-ng" class="hidden space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div>
+        <h2 class="font-bold text-sm text-slate-800">Temuan NG</h2>
+        <p class="text-[11px] text-slate-500 mt-0.5">Semua temuan lintas hari. Yang paling lama belum diperbaiki tampil paling atas.</p>
+      </div>
+
+      <div id="ngStats" class="grid grid-cols-3 gap-2"></div>
+      <div id="ngStatus" class="flex flex-wrap gap-1.5"></div>
+      <div id="ngDatePresets" class="flex flex-wrap gap-1.5"></div>
+
+      <div id="ngCustomRange" class="hidden flex-wrap items-end gap-2">
+        <div class="relative w-full sm:w-auto">
+          <span class="block text-[11px] font-semibold text-slate-500">Dari</span>
+          <input type="hidden" id="ngFrom" onchange="renderNg()" />
+          <button type="button" id="ngFromBtn" onclick="toggleKalender('ngFrom')" aria-haspopup="dialog" aria-expanded="false" class="mt-1 w-full sm:w-auto inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            <span data-kalender-text class="truncate"></span>
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 ml-auto shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="ngFromPop" data-kalender-pop role="dialog" aria-label="Pilih tanggal awal" class="hidden absolute z-30 left-0 top-full mt-2 w-[19rem] max-w-[calc(100vw-3rem)] bg-white rounded-2xl border border-slate-200 shadow-xl p-3"></div>
+        </div>
+        <div class="relative w-full sm:w-auto">
+          <span class="block text-[11px] font-semibold text-slate-500">Sampai</span>
+          <input type="hidden" id="ngTo" onchange="renderNg()" />
+          <button type="button" id="ngToBtn" onclick="toggleKalender('ngTo')" aria-haspopup="dialog" aria-expanded="false" class="mt-1 w-full sm:w-auto inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            <span data-kalender-text class="truncate"></span>
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-400 ml-auto shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="ngToPop" data-kalender-pop role="dialog" aria-label="Pilih tanggal akhir" class="hidden absolute z-30 left-0 top-full mt-2 w-[19rem] max-w-[calc(100vw-3rem)] bg-white rounded-2xl border border-slate-200 shadow-xl p-3"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <select id="ngSection" onchange="ngSectionFilter=this.value; renderNg()" aria-label="Filter bagian" class="h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-700 w-full sm:w-52"></select>
+        <select id="ngFloor" onchange="ngFloorFilter=Number(this.value); renderNg()" aria-label="Filter lantai" class="h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-700 w-full sm:w-40">
+          <option value="0">Semua lantai</option>
+          <option value="1">Lantai 1</option>
+          <option value="2">Lantai 2</option>
+          <option value="3">Lantai 3</option>
+        </select>
+        <input id="ngSearch" type="search" oninput="ngQuery=this.value; renderNg()" placeholder="Cari item, area, atau petugas..." aria-label="Cari temuan" class="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 w-full sm:flex-1" />
+      </div>
+
+      <p id="ngRangeNote" class="hidden text-[11px] font-semibold text-amber-700"></p>
+    </div>
+
+    <div id="ngList" class="space-y-2"></div>
+  </div>

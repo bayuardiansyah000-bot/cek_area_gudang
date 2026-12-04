@@ -44,6 +44,9 @@ async function refreshFromServer(opts = {}) {
   if (!document.getElementById("view-riwayat").classList.contains("hidden")) {
     renderRiwayat();
   }
+  if (!document.getElementById("view-ng").classList.contains("hidden")) {
+    renderNg();
+  }
   if (!document.getElementById("view-rekap").classList.contains("hidden")) {
     renderRekap();
   }
@@ -124,7 +127,7 @@ document.addEventListener("visibilitychange", () => {
   loadDraft();
   renderAll();
   const lastView = sessionStorage.getItem("lastView");
-  if (["riwayat", "rekap", "kelola", "jadwal", "panduan"].includes(lastView)) switchView(lastView);
+  if (["riwayat", "ng", "rekap", "kelola", "jadwal", "panduan"].includes(lastView)) switchView(lastView);
 
   if (!sessionStorage.getItem("welcomed")) {
     sessionStorage.setItem("welcomed", "1");

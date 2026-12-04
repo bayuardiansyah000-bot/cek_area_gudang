@@ -159,6 +159,7 @@ async function saveRepair() {
     toast("Perbaikan tercatat.", "emerald");
     renderRiwayat();
     renderAll();
+    if (!document.getElementById("view-ng").classList.contains("hidden")) renderNg();
     if (!document.getElementById("view-rekap").classList.contains("hidden")) renderRekap();
   } catch (err) {
     toast("Perhatian: gagal menyimpan perbaikan. Periksa koneksi internet.", "rose");

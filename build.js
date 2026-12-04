@@ -11,7 +11,7 @@ const src = path.join(root, 'src');
 const dist = path.join(root, 'dist');
 const scripts = [
   'seed', 'state', 'remote', 'auth', 'helpers', 'kalender', 'pending', 'laporan-item', 'navigasi', 'jadwal',
-  'cek-render', 'foto', 'perbaikan', 'cek', 'simpan', 'kelola', 'riwayat', 'laporan', 'init',
+  'cek-render', 'foto', 'perbaikan', 'cek', 'simpan', 'kelola', 'riwayat', 'laporan', 'ng', 'init',
 ];
 
 const backend = (process.env.BACKEND || 'supabase').trim();

@@ -118,6 +118,7 @@ function renderSideNg() {
             </button>`;
         }).join("")}
       </div>
+      <button onclick="switchView('ng')" class="mt-2 w-full text-[11px] font-bold text-rose-700 hover:text-rose-800 underline decoration-dotted underline-offset-2">Lihat semua temuan</button>
     </div>` : "");
 }
 function renderSide() {
