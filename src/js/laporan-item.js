@@ -1,5 +1,5 @@
 /* ============ DAFTAR ITEM UNTUK FILE DOWNLOAD ============ */
-const UNCHECKED_AREAS = "Kulkas, Modem WiFi, Monitor CCTV";
+const UNCHECKED_AREAS = "Kulkas, Modem WiFi, Monitor CCTV, Area Pak Aris";
 const CHECK_TYPE_GROUPS = [
   { label: "Saklar Lampu", pattern: /^saklar\s*lampu/i, strip: /^saklar\s*lampu\s*/i },
   {
