@@ -61,6 +61,13 @@ function doSelectSection(name) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function selectSection(name) {
+  if (isSectionOff(name, todayStr())) {
+    const btn = document.querySelector(`#sectionTabs [data-sec="${CSS.escape(name)}"]`);
+    if (btn) { btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake"); }
+    if (navigator.vibrate) navigator.vibrate(200);
+    toast(`${name} libur hari Minggu.`, "amber");
+    return;
+  }
   if (data.pinSections[name] && !isSectionUnlocked(name)) {
     askPin(`Bagian: ${name}`, "Bagian ini diproteksi PIN. Masukkan PIN bagian.", async (input) => {
       if (await verifySectionPin(name, input)) {
