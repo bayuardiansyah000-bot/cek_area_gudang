@@ -56,7 +56,7 @@ function fokusHtml(stats, isToday) {
       <span class="ml-auto text-slate-400">Data per ${fmtTime(new Date())}</span>
     </div>`;
 }
-function checkedItemsHtml(items) {
+function checkedItemsHtml(items, hasSunday) {
   const groups = groupCheckedItems(items);
   const nameTotal = groups.reduce((n, g) => n + g.names.length, 0);
   return `
@@ -82,7 +82,7 @@ function checkedItemsHtml(items) {
               </div>`).join("")}
           </div>
         </div>`).join("") : `<div class="mt-2 text-xs text-slate-500">Belum ada item yang dicek.</div>`}
-      <p class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-700"><b class="text-slate-800">Area yang tidak dicek:</b> ${UNCHECKED_AREAS}. ${SUNDAY_OFF_NOTE}</p>
+      <p class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-700"><b class="text-slate-800">Area yang tidak dicek:</b> ${UNCHECKED_AREAS}${hasSunday ? `. ${SUNDAY_OFF_NOTE}` : ""}</p>
     </section>`;
 }
 

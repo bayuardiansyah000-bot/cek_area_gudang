@@ -85,7 +85,7 @@ function rekapStats(from, to) {
     });
   const all = [...rows.values()];
   return {
-    logs, days, sections, findings, checkedItems,
+    logs, days, sections, findings, checkedItems, hasSunday: dates.some(d => isSectionOff("B2B", d)),
     target: sum(all, "target"), done: sum(all, "done"), ok: sum(all, "ok"), ng: sum(all, "ng"),
     open: findings.filter(f => !f.repaired).length,
   };
@@ -295,7 +295,7 @@ function renderRekap() {
     : `<div class="text-xs text-slate-500">Belum ada checklist dikonfigurasi.</div>`);
 
   morph(document.getElementById("rekapFokus"), fokusHtml(stats, from === todayStr()));
-  morph(document.getElementById("rekapItems"), checkedItemsHtml(stats.checkedItems));
+  morph(document.getElementById("rekapItems"), checkedItemsHtml(stats.checkedItems, stats.hasSunday));
 }
 
 const EXCELJS_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
@@ -407,7 +407,7 @@ async function buildExcelWorkbook(ExcelJS, from, to) {
     if (f.ng) row.getCell(7).font = { bold: true, color: { argb: XL.ngText } };
   }));
   const unchecked = summary.getCell(r + 1, 1);
-  unchecked.value = "Area yang tidak dicek: " + UNCHECKED_AREAS + ". " + SUNDAY_OFF_NOTE;
+  unchecked.value = "Area yang tidak dicek: " + UNCHECKED_AREAS + (stats.hasSunday ? ". " + SUNDAY_OFF_NOTE : "");
   unchecked.font = { italic: true, color: { argb: XL.muted } };
 
   const header = ["No", "Tanggal", "Jam", "Bagian", "Lantai", "Petugas", "Item", "Hasil", "Catatan Temuan",
