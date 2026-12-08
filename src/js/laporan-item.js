@@ -1,5 +1,6 @@
 /* ============ DAFTAR ITEM UNTUK FILE DOWNLOAD ============ */
 const UNCHECKED_AREAS = "Kulkas, Modem WiFi, Monitor CCTV, Area Pak Aris";
+const SUNDAY_OFF_NOTE = "B2B dan Inbound libur setiap hari Minggu.";
 const CHECK_TYPE_GROUPS = [
   { label: "Saklar Lampu", pattern: /^saklar\s*lampu/i, strip: /^saklar\s*lampu\s*/i },
   {
@@ -81,7 +82,7 @@ function checkedItemsHtml(items) {
               </div>`).join("")}
           </div>
         </div>`).join("") : `<div class="mt-2 text-xs text-slate-500">Belum ada item yang dicek.</div>`}
-      <p class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-700"><b class="text-slate-800">Area yang tidak dicek:</b> ${UNCHECKED_AREAS}</p>
+      <p class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-700"><b class="text-slate-800">Area yang tidak dicek:</b> ${UNCHECKED_AREAS}. ${SUNDAY_OFF_NOTE}</p>
     </section>`;
 }
 

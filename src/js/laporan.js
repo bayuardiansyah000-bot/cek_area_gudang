@@ -42,7 +42,8 @@ function rekapStats(from, to) {
     if (!rows.has(key)) rows.set(key, { section, floor, target: 0, done: 0, ok: 0, ng: 0 });
     return rows.get(key);
   };
-  getAllCombos().forEach(c => { rowFor(c.section, c.floor).target = floorItems(c.section, c.floor).length * days; });
+  const dates = datesInRange(from, to);
+  getAllCombos().forEach(c => { rowFor(c.section, c.floor).target = floorItems(c.section, c.floor).length * dates.filter(d => !isSectionOff(c.section, d)).length; });
 
   const seen = new Set();
   const findings = [];
@@ -122,7 +123,7 @@ function uncheckedGroups(from, to) {
     const items = floorItems(c.section, c.floor);
     if (!items.length) return;
     const missing = [];
-    dates.forEach(day => items.forEach(it => {
+    dates.filter(day => !isSectionOff(c.section, day)).forEach(day => items.forEach(it => {
       const key = `${day}|${c.section}|${c.floor}|${it.id || it.label}`;
       if (!filled.has(key)) missing.push(it);
     }));
@@ -406,7 +407,7 @@ async function buildExcelWorkbook(ExcelJS, from, to) {
     if (f.ng) row.getCell(7).font = { bold: true, color: { argb: XL.ngText } };
   }));
   const unchecked = summary.getCell(r + 1, 1);
-  unchecked.value = "Area yang tidak dicek: " + UNCHECKED_AREAS;
+  unchecked.value = "Area yang tidak dicek: " + UNCHECKED_AREAS + ". " + SUNDAY_OFF_NOTE;
   unchecked.font = { italic: true, color: { argb: XL.muted } };
 
   const header = ["No", "Tanggal", "Jam", "Bagian", "Lantai", "Petugas", "Item", "Hasil", "Catatan Temuan",
