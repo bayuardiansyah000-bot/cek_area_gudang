@@ -12,10 +12,10 @@ function renderSectionTabs() {
       return `<span class="text-[9px] px-1.5 py-0.5 rounded font-bold ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">L${f} ${isDone ? 'S' : 'P'}</span>`;
     }).join("");
     const pendingFloors = floors.filter(f => !done.has(dk(name, f))).length;
-    const locked = data.pinSections[name] && !isSectionUnlocked(name);
+    const locked = off || (data.pinSections[name] && !isSectionUnlocked(name));
     return `
       <button data-sec="${esc(name)}" onclick="selectSection(this.dataset.sec)"
-        class="rounded-xl p-3 text-left border-2 transition relative ${active ? 'border-blue-600 bg-blue-50 shadow' : 'border-slate-200 bg-white hover:border-blue-300'}">
+        ${off ? 'aria-disabled="true"' : ""} class="rounded-xl p-3 text-left border-2 transition relative ${off ? 'border-slate-200 bg-slate-50 opacity-70' : active ? 'border-blue-600 bg-blue-50 shadow' : 'border-slate-200 bg-white hover:border-blue-300'}">
         ${pendingFloors > 0 && !locked && !off ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>` : ""}
         <div class="font-bold text-sm flex items-center gap-1 ${active ? 'text-blue-700' : 'text-slate-800'}">
           ${locked ? LOCK_ICON : ''}${esc(name)}

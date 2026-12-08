@@ -121,7 +121,9 @@ document.addEventListener("visibilitychange", () => {
     currentSection = lastSection;
     currentFloor = Number(sessionStorage.getItem("lastFloor")) || 1;
   }
-  if (sections().length && !data.checklists[currentSection]) currentSection = sections()[0];
+  if (sections().length && (!data.checklists[currentSection] || isSectionOff(currentSection, todayStr()))) {
+    currentSection = sections().find(name => !isSectionOff(name, todayStr())) || sections()[0];
+  }
   const ff = floorsForSection(currentSection);
   if (!ff.includes(currentFloor)) currentFloor = ff[0] || 1;
   loadDraft();

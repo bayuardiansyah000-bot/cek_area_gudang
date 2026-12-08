@@ -19,6 +19,8 @@ button, label[for], label:has(input[type="file"]) { cursor: pointer; }
 body > div > img { display: inline; }
 @keyframes pulseDot { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.7; } }
 .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+.shake { animation: shake 0.4s ease-in-out; }
 @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 .slide-down { animation: slideDown 0.3s ease-out; }
 
