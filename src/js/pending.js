@@ -1,7 +1,12 @@
 /* ============ PENDING ============ */
-function getAllCombos() {
+const SUNDAY_OFF_SECTIONS = ["B2B", "Inbound"];
+function isSectionOff(section, day) {
+  return SUNDAY_OFF_SECTIONS.includes(section) && new Date(day + "T00:00:00Z").getUTCDay() === 0;
+}
+function getAllCombos(day) {
   const out = [];
   sections().forEach(sec => {
+    if (day && isSectionOff(sec, day)) return;
     floorsForSection(sec).forEach(fl => {
       if (floorItems(sec, fl).length > 0) out.push({ section: sec, floor: fl });
     });
@@ -25,7 +30,7 @@ function todayFilledIds(sec, fl) {
 }
 function getDoneToday() {
   const set = new Set();
-  getAllCombos().forEach(c => {
+  getAllCombos(todayStr()).forEach(c => {
     const items = floorItems(c.section, c.floor);
     if (!items.length) return;
     const filled = todayFilledIds(c.section, c.floor);
@@ -35,12 +40,12 @@ function getDoneToday() {
 }
 function getPendingToday() {
   const done = getDoneToday();
-  return getAllCombos().filter(c => !done.has(dk(c.section, c.floor)));
+  return getAllCombos(todayStr()).filter(c => !done.has(dk(c.section, c.floor)));
 }
 let lastPendingCount = null;
 function renderPending() {
   const pending = getPendingToday();
-  const total = getAllCombos().length;
+  const total = getAllCombos(todayStr()).length;
   const badge = document.getElementById("navBadge");
   if (pending.length > 0) { badge.textContent = pending.length; badge.classList.remove("hidden"); }
   else badge.classList.add("hidden");
@@ -50,7 +55,7 @@ function renderPending() {
   lastPendingCount = pending.length;
   if (pending.length === 0) {
     if (!total) { banner.classList.add("hidden"); banner.innerHTML = ""; return; }
-    const itemTotal = getAllCombos().reduce((n, c) => n + floorItems(c.section, c.floor).length, 0);
+    const itemTotal = getAllCombos(todayStr()).reduce((n, c) => n + floorItems(c.section, c.floor).length, 0);
     banner.classList.remove("hidden");
     banner.className = "slide-down rounded-xl bg-emerald-50 border border-emerald-300 p-3";
     banner.setAttribute("role", "status");

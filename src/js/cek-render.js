@@ -6,7 +6,8 @@ function renderSectionTabs() {
   morph(el, sections().map(name => {
     const active = name === currentSection;
     const floors = floorsForSection(name);
-    const badges = floors.map(f => {
+    const off = isSectionOff(name, todayStr());
+    const badges = off ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-500">LIBUR MINGGU</span>` : floors.map(f => {
       const isDone = done.has(dk(name, f));
       return `<span class="text-[9px] px-1.5 py-0.5 rounded font-bold ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">L${f} ${isDone ? 'S' : 'P'}</span>`;
     }).join("");
@@ -15,7 +16,7 @@ function renderSectionTabs() {
     return `
       <button data-sec="${esc(name)}" onclick="selectSection(this.dataset.sec)"
         class="rounded-xl p-3 text-left border-2 transition relative ${active ? 'border-blue-600 bg-blue-50 shadow' : 'border-slate-200 bg-white hover:border-blue-300'}">
-        ${pendingFloors > 0 && !locked ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>` : ""}
+        ${pendingFloors > 0 && !locked && !off ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>` : ""}
         <div class="font-bold text-sm flex items-center gap-1 ${active ? 'text-blue-700' : 'text-slate-800'}">
           ${locked ? LOCK_ICON : ''}${esc(name)}
         </div>
