@@ -55,6 +55,7 @@ function doSelectSection(name) {
   const floors = floorsForSection(name);
   if (!floors.includes(currentFloor)) currentFloor = floors[0] || 1;
   loadDraft();
+  syncAreaToSection(name);
   renderAll();
   animateIn(document.getElementById("itemList"));
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -114,6 +115,7 @@ function doJumpTo(section, floor) {
   currentSection = section;
   currentFloor = floor;
   loadDraft();
+  syncAreaToSection(section);
   doSwitchView("cek");
   renderAll();
 }
@@ -123,9 +125,13 @@ function loadDraft() {
   currentValues = { ...(d.values || {}) };
   currentPhotos = { ...(d.photos || {}) };
   populateAreaOptions();
-  document.getElementById("area").value = d.area || "";
+  document.getElementById("area").value = d.area || currentSection;
   document.getElementById("note").value = d.note || "";
   document.getElementById("officer").value = d.officer || "";
+}
+function syncAreaToSection(name) {
+  document.getElementById("area").value = name;
+  persistDraft();
 }
 function setValue(key, val) {
   if (currentValues[key] === val) delete currentValues[key];

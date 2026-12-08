@@ -126,7 +126,7 @@ function renderItems() {
 function updateResetVisibility() {
   const hasContent = Object.keys(currentValues).length > 0
     || Object.keys(currentPhotos).length > 0
-    || document.getElementById("area").value
+    || (document.getElementById("area").value && document.getElementById("area").value !== currentSection)
     || document.getElementById("note").value
     || document.getElementById("officer").value
     || editingLogId;
