@@ -559,6 +559,8 @@ async function uploadPhoto(p: any): Promise<any> {
 
 type Roster = { people: { name: string; part: string; sundayOff: boolean }[]; perDay: number; days: number[]; start: string };
 
+const DEFAULT_UNCHECKED_AREAS = "Kulkas, Modem WiFi, Monitor CCTV, Area Pak Aris";
+
 async function readRoster(): Promise<Roster> {
   const rows = query<any[]>(
     await db.from("app_settings").select("value").eq("key", "petugas_bersama").limit(1),
@@ -591,6 +593,29 @@ async function saveRoster(p: any): Promise<any> {
     "Gagal menyimpan jadwal",
   );
   return { roster };
+}
+
+async function readUncheckedAreas(): Promise<string> {
+  const rows = query<any[]>(
+    await db.from("app_settings").select("value").eq("key", "unchecked_areas").limit(1),
+    "Gagal membaca area tidak dicek",
+  );
+  return rows.length ? str(rows[0].value) : DEFAULT_UNCHECKED_AREAS;
+}
+
+async function saveUncheckedAreas(p: any): Promise<any> {
+  await requireAdmin(p.password);
+  const value = str(p.value).replace(/\s+/g, " ").trim();
+  if (value.length > 300) throw new Error("Daftar area maksimal 300 karakter.");
+  query(
+    await db.from("app_settings").upsert({
+      key: "unchecked_areas",
+      value,
+      updated_at: isoNow(),
+    }),
+    "Gagal menyimpan area tidak dicek",
+  );
+  return { value };
 }
 
 async function saveSection(p: any): Promise<any> {
@@ -741,6 +766,10 @@ async function handle(action: string, payload: any, password: string): Promise<a
       return { roster: await readRoster() };
     case "saveRoster":
       return saveRoster({ ...payload, password });
+    case "getUncheckedAreas":
+      return { value: await readUncheckedAreas() };
+    case "saveUncheckedAreas":
+      return saveUncheckedAreas({ ...payload, password });
     default:
       throw new Error("Action tidak dikenal: " + action);
   }

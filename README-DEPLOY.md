@@ -169,6 +169,7 @@ Buka URL Vercel, lalu cek:
 5. Foto bisa diunggah.
 6. Tunggu ±60 detik, polling meta tidak error.
 7. `Download PNG` di tab Laporan menghasilkan PNG.
+8. Di `Kelola` → `Area yang Tidak Dicek`, ubah daftar lalu `Simpan Area`; pastikan daftar di bagian bawah Laporan ikut berubah.
 
 ---
 

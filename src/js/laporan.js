@@ -407,7 +407,7 @@ async function buildExcelWorkbook(ExcelJS, from, to) {
     if (f.ng) row.getCell(7).font = { bold: true, color: { argb: XL.ngText } };
   }));
   const unchecked = summary.getCell(r + 1, 1);
-  unchecked.value = "Area yang tidak dicek: " + UNCHECKED_AREAS + (stats.hasSunday ? ". " + SUNDAY_OFF_NOTE : "");
+  unchecked.value = "Area yang tidak dicek: " + uncheckedAreasText() + (stats.hasSunday ? ". " + SUNDAY_OFF_NOTE : "");
   unchecked.font = { italic: true, color: { argb: XL.muted } };
 
   const header = ["No", "Tanggal", "Jam", "Bagian", "Lantai", "Petugas", "Item", "Hasil", "Catatan Temuan",

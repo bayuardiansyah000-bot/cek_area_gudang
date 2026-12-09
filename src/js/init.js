@@ -35,6 +35,7 @@ function metaSignature(meta) {
 async function refreshFromServer(opts = {}) {
   const ok = await loadAll(opts);
   if (!ok) return false;
+  await loadUncheckedAreas();
 
   renderPending();
   renderSide();
@@ -114,6 +115,7 @@ document.addEventListener("visibilitychange", () => {
 (async function init() {
   loadLocalDrafts();
   await loadAll();
+  await loadUncheckedAreas();
   lastFullRefresh = Date.now();
 
   const lastSection = sessionStorage.getItem("lastSection");

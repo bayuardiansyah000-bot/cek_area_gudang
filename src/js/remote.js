@@ -69,7 +69,7 @@ const realtimeClient = BACKEND === "supabase" && window.supabase && SUPABASE_URL
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
 const changesChannel = realtimeClient ? realtimeClient.channel("cekarea-changes") : null;
-const WRITE_ACTIONS = new Set(["addLog", "updateLog", "addRepair", "saveSection", "deleteSection", "saveItem", "deleteItem", "purgeLogs", "saveRoster"]);
+const WRITE_ACTIONS = new Set(["addLog", "updateLog", "addRepair", "saveSection", "deleteSection", "saveItem", "deleteItem", "purgeLogs", "saveRoster", "saveUncheckedAreas"]);
 function announceChange() {
   if (!changesChannel) return;
   changesChannel.send({ type: "broadcast", event: "changed", payload: {} }).catch(err => console.warn("Gagal mengirim sinyal realtime:", err));

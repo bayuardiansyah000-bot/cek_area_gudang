@@ -61,6 +61,7 @@ function selectKelolaFloor(floor) { kelolaFloor = floor; renderKelolaAnimated();
 function selectKelolaRuko(ruko) { kelolaRuko = ruko; renderKelolaAnimated(); }
 function renderKelola() {
   document.getElementById("cleanDataInfo").textContent = `${data.logs.length} riwayat tersimpan`;
+  syncUncheckedAreasInput();
 
   const el = document.getElementById("kelolaSections");
   const names = sections();
