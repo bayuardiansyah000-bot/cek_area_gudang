@@ -47,7 +47,6 @@ function rekapStats(from, to) {
 
   const seen = new Set();
   const findings = [];
-  const checkedItems = [];
   logs.forEach(l => {
     const row = rowFor(l.section, Number(l.floor));
     const day = logDateStr(l.time);
@@ -59,7 +58,6 @@ function rekapStats(from, to) {
       row.done++;
       const active = floorItems(l.section, Number(l.floor)).some(x => it.id ? x.id === it.id : x.label === it.label);
       if (!active) row.target++;
-      checkedItems.push(it);
       if (it.val === "NG") {
         row.ng++;
         const repairs = Array.isArray(it.repairs) ? it.repairs : [];
@@ -85,7 +83,7 @@ function rekapStats(from, to) {
     });
   const all = [...rows.values()];
   return {
-    logs, days, sections, findings, checkedItems, hasSunday: dates.some(d => isSectionOff("B2B", d)),
+    logs, days, sections, findings, hasSunday: dates.some(d => isSectionOff("B2B", d)),
     target: sum(all, "target"), done: sum(all, "done"), ok: sum(all, "ok"), ng: sum(all, "ng"),
     open: findings.filter(f => !f.repaired).length,
   };
@@ -293,9 +291,6 @@ function renderRekap() {
         </tbody>
       </table>`
     : `<div class="text-xs text-slate-500">Belum ada checklist dikonfigurasi.</div>`);
-
-  morph(document.getElementById("rekapFokus"), fokusHtml(stats, from === todayStr()));
-  morph(document.getElementById("rekapItems"), checkedItemsHtml(stats.checkedItems, stats.hasSunday));
 }
 
 const EXCELJS_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
