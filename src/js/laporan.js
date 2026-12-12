@@ -219,78 +219,124 @@ function renderRekap() {
   const stats = rekapStats(from, to);
   const pct = pctOf(stats.done, stats.target);
   const remaining = Math.max(0, stats.target - stats.done);
-  const tile = (label, value, tone, sub, extra = "", onclick = "") => {
-    const tones = {
-      slate: "bg-slate-50 text-slate-900",
-      emerald: "bg-emerald-50 text-emerald-800",
-      rose: "bg-rose-50 text-rose-800",
-      amber: "bg-amber-50 text-amber-800",
-    };
-    const inner = `
-        <div class="text-[11px] font-semibold opacity-80">${label}</div>
-        <div class="text-2xl font-bold leading-tight tabular-nums">${value}</div>
-        ${sub ? `<div class="text-[11px] opacity-75">${sub}</div>` : ""}
-        ${onclick ? `<div data-report-hide class="mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold underline decoration-dotted underline-offset-2">Lihat daftar<svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>` : ""}`;
-    return onclick
-      ? `<button type="button" onclick="${onclick}" aria-haspopup="dialog" class="text-left w-full rounded-xl px-3 py-2.5 ${tones[tone]} ${extra} hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">${inner}</button>`
-      : `<div class="rounded-xl px-3 py-2.5 ${tones[tone]} ${extra}">${inner}</div>`;
+  const periodLabel = rekapPeriodLabel(from, to);
+  const timeLabel = fmtTime(new Date(), { hour: "2-digit", minute: "2-digit" });
+  const hostLabel = (typeof location !== "undefined" && location.host) || "Cek Area Kerja";
+  const toneText = { done: "text-emerald-700", partial: "text-amber-700", none: "text-rose-700", off: "text-slate-500" };
+  const toneBar = { done: "bg-emerald-500", partial: "bg-amber-500", none: "bg-rose-400", off: "bg-slate-300" };
+  const chipTone = {
+    rose: "bg-rose-50 text-rose-800",
+    emerald: "bg-emerald-50 text-emerald-800",
+    slate: "bg-slate-50 text-slate-700",
   };
-  const followUp = stats.open
-    ? `<p class="text-sm text-amber-800 mt-1">${stats.open} item NG belum diperbaiki · klik kartu NG (temuan) untuk melihat daftarnya.</p>`
-    : stats.findings.length ? `<p class="text-sm text-emerald-700 mt-1">Semua temuan sudah diperbaiki.</p>` : "";
-  morph(document.getElementById("rekapSummary"), `
-    <div class="bg-white rounded-2xl border border-slate-200 p-4">
-      <div class="text-[11px] uppercase tracking-widest font-bold text-slate-500">${esc(rekapPeriodLabel(from, to))}</div>
-      <p class="text-base text-slate-800 mt-1"><b>${stats.done} dari ${stats.target} item</b> sudah dicek (${pct}%)${remaining ? `, <b class="text-rose-700">${remaining} belum dicek</b>` : ""}.</p>
-      ${followUp}
-      <div class="h-2 bg-slate-100 rounded-full mt-3 overflow-hidden"><div class="h-full ${pct === 100 ? "bg-emerald-500" : "bg-amber-500"}" style="width:${pct}%"></div></div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
-        ${tile("Item dicek", `${stats.done}/${stats.target}`, "slate", `${pct}% selesai`, "col-span-2 sm:col-span-1")}
-        ${tile("Belum dicek", remaining, remaining ? "rose" : "emerald", remaining ? "item tersisa" : "semua sudah dicek", "", remaining ? "openUncheckedList()" : "")}
-        ${tile("OK", stats.ok, "emerald")}
-        ${tile("NG (temuan)", stats.ng, stats.ng ? "rose" : "slate", stats.ng ? (stats.open ? `${stats.open} belum diperbaiki` : "semua sudah diperbaiki") : "", "", stats.ng ? "openNgList()" : "")}
-      </div>
-    </div>`);
-
-  document.getElementById("rekapTableNote").textContent = "Angka x/y = item yang sudah diisi OK/NG dari jumlah item yang wajib dicek.";
-  const toneClass = { done: "text-emerald-700", partial: "text-amber-700", none: "text-rose-700" };
-  const barClass = { done: "bg-emerald-500", partial: "bg-amber-500", none: "bg-slate-200" };
-  const rowHtml = (label, r, isSub) => {
-    const tone = progressTone(r.done, r.target);
-    const rowPct = pctOf(r.done, r.target);
+  const chip = (label, value, tone, onclick = "") => {
+    const cls = `rekap-chip relative min-w-0 rounded-xl px-2.5 py-2 sm:px-4 sm:py-2.5 flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-1.5 text-left ${chipTone[tone]}`;
+    const inner = `
+      <span class="rekap-chip-label text-[11px] sm:text-sm font-bold leading-tight">${label}</span>
+      <span class="rekap-chip-value text-xl sm:text-2xl font-extrabold leading-none tabular-nums">${value}</span>
+      ${onclick ? `<svg data-report-hide viewBox="0 0 24 24" class="absolute right-2 top-2 w-3 h-3 opacity-50" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>` : ""}`;
+    return onclick
+      ? `<button type="button" onclick="${onclick}" aria-haspopup="dialog" class="${cls} hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">${inner}</button>`
+      : `<div class="${cls}">${inner}</div>`;
+  };
+  const ngPill = (n, small = false) => n
+    ? `<span class="rekap-ng-pill ${small ? "is-small" : ""} inline-flex items-center justify-center min-w-[30px] h-6 px-1.5 rounded-full bg-rose-100 text-rose-700 text-[12px] font-extrabold tabular-nums">${n}</span>`
+    : `<span class="text-slate-300 text-xs" aria-hidden="true">&ndash;</span>`;
+  const floorRow = f => {
+    const tone = f.target ? progressTone(f.done, f.target) : "off";
     return `
-      <tr class="${isSub ? "text-slate-600" : "font-semibold text-slate-900 border-t border-slate-200"}">
-        <td class="py-2 pr-2 ${isSub ? "pl-4" : ""}">${label}</td>
-        <td class="py-2 px-2 text-right tabular-nums whitespace-nowrap ${toneClass[tone]}">${r.done}/${r.target || "-"}</td>
-        <td class="py-2 px-2 text-right tabular-nums text-emerald-700">${r.ok}</td>
-        <td class="py-2 px-2 text-right tabular-nums ${r.ng ? "text-rose-700" : ""}">${r.ng}</td>
-        <td class="py-2 pl-2">
-          <div class="flex items-center gap-2 justify-end">
-            <div class="hidden sm:block w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${barClass[tone]}" style="width:${rowPct}%"></div></div>
-            <span class="tabular-nums font-semibold ${toneClass[tone]}">${rowPct}%</span>
-          </div>
+      <tr class="rekap-floor-row align-middle">
+        <td class="py-1 pr-2">
+          <div class="rekap-floor-name pl-5 sm:pl-6 text-[13px] sm:text-sm font-semibold text-slate-600">Lantai ${f.floor}</div>
         </td>
+        <td class="py-1 pl-2 text-right">
+          <div class="rekap-floor-value text-[13px] sm:text-sm font-bold tabular-nums ${toneText[tone]}">${f.done}/${f.target || "-"}</div>
+        </td>
+        <td class="py-1 pl-2 text-center">${ngPill(f.ng, true)}</td>
       </tr>`;
   };
+  const sectionRow = (s, first) => {
+    const off = !s.target;
+    const tone = off ? "off" : progressTone(s.done, s.target);
+    const rowPct = pctOf(s.done, s.target);
+    const floorBadge = s.floors.length === 1
+      ? `<span class="rekap-section-floor font-semibold text-[12px] sm:text-sm text-slate-400 ml-1.5">Lantai ${s.floors[0].floor}</span>`
+      : "";
+    return `
+      <tr class="rekap-section-row align-middle ${first ? "" : "border-t border-slate-200"}">
+        <td class="py-2.5 pr-2">
+          <div class="rekap-section-name text-[16px] sm:text-lg font-bold text-slate-900 leading-tight break-words">${esc(s.section)}${floorBadge}</div>
+          <div class="rekap-section-bar h-1.5 bg-slate-100 rounded-full mt-1.5 overflow-hidden"><div class="h-full ${toneBar[tone]}" style="width:${rowPct}%"></div></div>
+        </td>
+        <td class="py-2.5 pl-2 text-right align-middle">
+          <div class="rekap-section-value text-[18px] sm:text-xl font-extrabold tabular-nums leading-none ${toneText[tone]}">${s.done}/${s.target || "-"}</div>
+          <div class="rekap-section-pct text-[10px] sm:text-[11px] font-semibold text-slate-400 mt-1">${off ? "libur" : `${rowPct}%`}</div>
+        </td>
+        <td class="py-2.5 pl-2 text-center align-middle">${ngPill(s.ng)}</td>
+      </tr>${s.floors.length > 1 ? s.floors.map(floorRow).join("") : ""}`;
+  };
+
+  document.getElementById("rekapExportHead").innerHTML = `
+    <div class="rekap-export-head" data-report-only>
+      <div class="min-w-0">
+        <div class="rekap-export-eyebrow">CEK AREA KERJA &middot; LAPORAN</div>
+        <div class="rekap-export-title">Rekap Pengecekan</div>
+        <div class="rekap-export-date">${esc(periodLabel)} &middot; ${esc(timeLabel)} WIB</div>
+      </div>
+      <img src="/assets/logo.png" alt="CRA" class="rekap-export-logo">
+    </div>`;
+
+  const followUp = stats.open
+    ? `<button type="button" onclick="openNgList()" class="rekap-followup mt-2 inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-amber-800 hover:underline">${stats.open} temuan belum diperbaiki</button>`
+    : "";
+
+  morph(document.getElementById("rekapSummary"), `
+    <div class="rekap-hero-card bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+      <div data-report-hide class="text-[11px] uppercase tracking-widest font-bold text-slate-500">${esc(periodLabel)}</div>
+      <div class="mt-1 flex items-end justify-between gap-4">
+        <div class="min-w-0">
+          <div class="rekap-hero-value font-extrabold tracking-tight leading-none text-slate-900">${stats.done}<span class="rekap-hero-total text-[20px] sm:text-2xl text-slate-400 font-bold">/${stats.target}</span></div>
+          <div class="rekap-hero-label text-sm sm:text-base text-slate-600 font-medium mt-1.5">item sudah dicek</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="rekap-hero-pct text-[32px] sm:text-4xl font-extrabold leading-none ${pct === 100 ? "text-emerald-600" : pct === 0 ? "text-rose-600" : "text-amber-600"}">${pct}%</div>
+          <div class="rekap-hero-sub text-[11px] sm:text-xs text-slate-500 font-semibold mt-1">selesai</div>
+        </div>
+      </div>
+      <div class="rekap-hero-bar h-2 sm:h-3 bg-slate-100 rounded-full mt-3 overflow-hidden"><div class="h-full ${pct === 100 ? "bg-emerald-500" : pct === 0 ? "bg-rose-400" : "bg-amber-500"}" style="width:${pct}%"></div></div>
+      <div class="rekap-chips grid grid-cols-3 gap-1.5 sm:gap-3 mt-3">
+        ${chip("Belum dicek", remaining, remaining ? "rose" : "emerald", remaining ? "openUncheckedList()" : "")}
+        ${chip("OK", stats.ok, "emerald")}
+        ${chip("NG (temuan)", stats.ng, stats.ng ? "rose" : "slate", stats.ng ? "openNgList()" : "")}
+      </div>
+      ${followUp}
+    </div>`);
+
   morph(document.getElementById("rekapTable"), stats.sections.length
-    ? `<table class="w-full text-xs sm:text-sm">
+    ? `<table class="w-full table-fixed border-collapse text-left">
+        <colgroup><col><col style="width:27%"><col style="width:15%"></colgroup>
         <thead>
-          <tr class="text-[11px] uppercase tracking-wide text-slate-500">
-            <th class="text-left font-semibold pb-2 pr-2">Bagian</th>
-            <th class="text-right font-semibold pb-2 px-2">Dicek</th>
-            <th class="text-right font-semibold pb-2 px-2">OK</th>
-            <th class="text-right font-semibold pb-2 px-2">NG</th>
-            <th class="text-right font-semibold pb-2 pl-2">Progres</th>
+          <tr class="rekap-table-head text-[10px] sm:text-[11px] uppercase tracking-wide text-slate-400">
+            <th scope="col" class="font-bold pb-2 pr-2 border-b border-slate-200">Bagian &amp; lantai</th>
+            <th scope="col" class="font-bold pb-2 pl-2 text-right border-b border-slate-200">Selesai</th>
+            <th scope="col" class="font-bold pb-2 pl-2 text-center border-b border-slate-200">NG</th>
           </tr>
         </thead>
         <tbody>
-          ${stats.sections.map(s => s.floors.length > 1
-            ? rowHtml(esc(s.section), s, false) + s.floors.map(f => rowHtml(`Lantai ${f.floor}`, f, true)).join("")
-            : rowHtml(`${esc(s.section)} <span class="font-normal text-slate-500">· Lantai ${s.floors[0].floor}</span>`, s, false)
-          ).join("")}
+          ${stats.sections.map((s, i) => sectionRow(s, i === 0)).join("")}
         </tbody>
       </table>`
-    : `<div class="text-xs text-slate-500">Belum ada checklist dikonfigurasi.</div>`);
+    : `<div class="text-sm text-slate-500 py-6 text-center">Belum ada checklist dikonfigurasi.</div>`);
+
+  const sunday = document.getElementById("rekapSundayNote");
+  sunday.textContent = stats.hasSunday ? SUNDAY_OFF_NOTE : "";
+  sunday.classList.toggle("hidden", !stats.hasSunday);
+
+  document.getElementById("rekapFooter").innerHTML = `
+    <div class="rekap-export-foot" data-report-only>
+      <span>Dibuat <b>${fmtShortDate(todayStr())} &middot; ${esc(timeLabel)} WIB</b></span>
+      <span>${esc(hostLabel)}</span>
+    </div>`;
 }
 
 const EXCELJS_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";

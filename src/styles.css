@@ -98,6 +98,89 @@ body > div > img { display: inline; }
 [data-nav], [data-nav] .tab-icon, button { transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.12s; }
 button:active:not(:disabled) { transform: scale(0.97); }
 
+/* ===== LAPORAN ===== */
+.rekap-report {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+[data-report-only] { display: none !important; }
+.rekap-hero-value { font-size: 42px; line-height: 0.95; letter-spacing: -1.5px; }
+@media (min-width: 640px) {
+  .rekap-hero-value { font-size: 52px; letter-spacing: -2px; }
+}
+
+/* Tampilan khusus saat diexport menjadi PNG 1080px */
+.report-export {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 1080px;
+  min-height: 1350px;
+  max-width: none;
+  margin: 0;
+  padding: 40px;
+  box-sizing: border-box;
+  background: #eef1f5;
+  color: #101828;
+  font-family: "Work Sans", "Segoe UI", Arial, sans-serif;
+}
+.report-export [data-report-only] { display: flex !important; }
+.report-export #rekapListCard {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 30px 12px;
+  border-radius: 26px;
+}
+.report-export #rekapTable {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 12px;
+}
+.report-export #rekapTable table { height: 100%; }
+.report-export #rekapSundayNote { margin-top: 8px; }
+.report-export .rekap-hero-card { padding: 22px 30px 20px; border-radius: 26px; }
+.report-export .rekap-hero-value { font-size: 64px; line-height: .95; letter-spacing: -2.5px; }
+.report-export .rekap-hero-total { font-size: 34px; letter-spacing: -1px; }
+.report-export .rekap-hero-label { font-size: 21px; margin-top: 5px; }
+.report-export .rekap-hero-pct { font-size: 46px; letter-spacing: -1.5px; }
+.report-export .rekap-hero-sub { font-size: 18px; margin-top: 3px; }
+.report-export .rekap-hero-bar { height: 12px; margin-top: 14px; }
+.report-export .rekap-chips { gap: 10px; margin-top: 12px; }
+.report-export .rekap-chip { padding: 7px 16px 6px; border-radius: 14px; gap: 8px; flex-direction: row; align-items: center; justify-content: space-between; }
+.report-export .rekap-chip-label { font-size: 20px; }
+.report-export .rekap-chip-value { font-size: 29px; }
+.report-export .rekap-followup { font-size: 18px; margin-top: 8px; }
+.report-export .rekap-card-title { font-size: 30px; }
+.report-export .rekap-card-note { font-size: 19px; }
+.report-export .rekap-table-head { font-size: 17px; letter-spacing: 1.5px; }
+.report-export .rekap-table-head th { padding-bottom: 9px; }
+.report-export .rekap-section-row td { padding-top: 12px; padding-bottom: 11px; }
+.report-export .rekap-section-name { font-size: 31px; letter-spacing: -.4px; }
+.report-export .rekap-section-floor { font-size: 19px; }
+.report-export .rekap-section-bar { height: 6px; margin-top: 6px; }
+.report-export .rekap-section-value { font-size: 32px; }
+.report-export .rekap-section-pct { font-size: 17px; margin-top: 2px; }
+.report-export .rekap-floor-row td { padding-top: 5px; padding-bottom: 6px; }
+.report-export .rekap-floor-name { font-size: 23px; padding-left: 26px; }
+.report-export .rekap-floor-value { font-size: 23px; }
+.report-export .rekap-ng-pill { font-size: 21px; height: 34px; min-width: 46px; padding: 0 12px; }
+.report-export .rekap-ng-pill.is-small { font-size: 19px; height: 28px; min-width: 38px; padding: 0 9px; }
+.rekap-export-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; }
+.rekap-export-eyebrow { font-size: 18px; letter-spacing: 3.5px; font-weight: 700; color: #667085; }
+.rekap-export-title { font-size: 44px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.08; margin-top: 2px; color: #101828; }
+.rekap-export-date { font-size: 23px; color: #667085; font-weight: 500; margin-top: 4px; }
+.rekap-export-logo { width: 122px; height: auto; display: block; }
+.rekap-export-foot { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 18px; color: #98a2b3; padding: 0 8px; }
+.rekap-export-foot b { color: #667085; font-weight: 600; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
