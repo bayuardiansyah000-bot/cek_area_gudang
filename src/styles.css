@@ -145,7 +145,7 @@ button:active:not(:disabled) { transform: scale(0.97); }
   margin-top: 12px;
 }
 .report-export #rekapTable table { height: 100%; }
-.report-export #rekapSundayNote { margin-top: 8px; }
+.report-export #rekapSundayNote { margin-top: 10px; font-size: 19px; }
 .report-export .rekap-hero-card { padding: 22px 30px 20px; border-radius: 26px; }
 .report-export .rekap-hero-value { font-size: 64px; line-height: .95; letter-spacing: -2.5px; }
 .report-export .rekap-hero-total { font-size: 34px; letter-spacing: -1px; }
