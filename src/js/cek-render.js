@@ -102,7 +102,7 @@ function renderItems() {
   if (pendingItems.length === 0) {
     morph(list, `<div class="text-center text-slate-500 py-12 text-sm">
       Semua item sudah tersimpan.<br>
-      Untuk mengubah hasil, buka tab <b>Riwayat</b> → detail cek → tombol Revisi.
+      Untuk mengubah hasil, buka tab <b>Riwayat</b> → detail cek → tombol pensil pada item.
     </div>`);
     updateResetVisibility();
     return;
@@ -111,11 +111,24 @@ function renderItems() {
   morph(list, pendingItems.map(item => {
     const val = currentValues[item.id] || "";
     const number = items.indexOf(item) + 1;
+    const oldNg = editingLogId ? [] : openNgFindingsFor(currentSection, currentFloor, item.id);
+    const oldest = oldNg[0];
+    const oldNgNotice = oldest ? `
+      <span class="block mt-1.5">
+        <span class="flex flex-wrap items-center gap-1.5">
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+            <svg viewBox="0 0 24 24" class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+            NG sejak ${esc(fmtDayMonth(oldest.day))} · belum diperbaiki
+          </span>
+          ${oldNg.length > 1 ? `<span class="text-[10px] text-slate-500">+${oldNg.length - 1} temuan lain</span>` : ""}
+          <button type="button" data-log="${esc(oldest.log.id)}" data-item="${esc(oldest.item.id || item.id)}" onclick="openRepairForm(this.dataset.log, this.dataset.item)" class="text-[10px] font-bold text-rose-700 underline decoration-dotted underline-offset-2">Tindak lanjut</button>
+        </span>
+      </span>` : "";
     return `
       <div id="row-${esc(item.id)}" data-item-row="${esc(item.id)}" class="px-4 py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 ${val ? 'row-' + val.toLowerCase() : ''}">
         <div class="flex-1 flex gap-2 text-sm text-slate-800">
           <span class="w-6 shrink-0 text-right tabular-nums font-semibold text-slate-400">${number}.</span>
-          <span class="min-w-0">${esc(item.label)}${val && !(currentPhotos[item.id] && currentPhotos[item.id].thumb) && uploadingPhotoKey !== item.id ? `<span class="block mt-0.5 text-xs font-semibold text-rose-600">Foto belum ada. Ambil foto dulu supaya bisa tersimpan.</span>` : ""}</span>
+          <span class="min-w-0">${esc(item.label)}${val && !(currentPhotos[item.id] && currentPhotos[item.id].thumb) && uploadingPhotoKey !== item.id ? `<span class="block mt-0.5 text-xs font-semibold text-rose-600">Foto belum ada. Ambil foto dulu supaya bisa tersimpan.</span>` : ""}${oldNgNotice}</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 w-full sm:w-auto pl-8 sm:pl-0">${photoButton(item.id)}${buttons(item.id, val)}</div>
       </div>`;

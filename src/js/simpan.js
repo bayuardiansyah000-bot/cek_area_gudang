@@ -113,7 +113,7 @@ async function submit() {
     if (missing.length) { alert(`Masih ada ${missing.length} item belum diisi.`); return; }
   } else {
     if (!pendingItems.length) {
-      alert("Semua item sudah tersimpan. Gunakan tab Riwayat → Revisi kalau mau mengubah hasilnya.");
+      alert("Semua item sudah tersimpan. Gunakan tab Riwayat → buka detail cek → tombol pensil pada item yang mau diubah.");
       return;
     }
     if (!activeKeys.length) { alert("Isi minimal satu item dulu."); return; }
@@ -142,7 +142,7 @@ async function submit() {
   const key = dk(currentSection, currentFloor);
 
   if (!editingLogId && getDoneToday().has(key)) {
-    alert(`${currentSection} Lantai ${currentFloor} sudah dicek hari ini.\n\nGunakan tab Riwayat → buka detail cek → tombol Revisi kalau mau mengubah hasilnya, bukan mengisi ulang dari nol.`);
+    alert(`${currentSection} Lantai ${currentFloor} sudah dicek hari ini.\n\nGunakan tab Riwayat → buka detail cek → tombol pensil pada item yang mau diubah, bukan mengisi ulang dari nol.`);
     return;
   }
 
@@ -245,6 +245,7 @@ function resetSection() {
   if (editingLogId) {
     if (!confirm("Reset akan membatalkan revisi. Lanjutkan?")) return;
     editingLogId = null;
+    ngResolvePending.clear();
     delete data.drafts[dk(currentSection, currentFloor)];
     currentValues = {}; currentPhotos = {};
     document.getElementById("area").value = ""; document.getElementById("note").value = ""; document.getElementById("officer").value = "";
@@ -260,6 +261,7 @@ function resetSection() {
   if (!hasDraft) { toast("Tidak ada isian untuk direset", "amber"); return; }
   if (!confirm(`Reset isian ${currentSection} Lantai ${currentFloor}?`)) return;
   delete data.drafts[key];
+  ngResolvePending.clear();
   currentValues = {}; currentPhotos = {};
   document.getElementById("area").value = ""; document.getElementById("note").value = ""; document.getElementById("officer").value = "";
   save(); renderAll(); toast("Isian berhasil direset", "emerald");

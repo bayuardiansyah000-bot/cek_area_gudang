@@ -28,6 +28,27 @@ function todayFilledIds(sec, fl) {
   });
   return ids;
 }
+function fmtDayMonth(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+function openNgFindingsFor(section, floor, itemId) {
+  const today = todayStr();
+  const out = [];
+  data.logs.forEach(log => {
+    if (!log || log.section !== section || Number(log.floor) !== Number(floor)) return;
+    (log.items || []).forEach(it => {
+      if (!it || String(it.id) !== String(itemId)) return;
+      if (it.val !== "NG" || it.repairStatus === "SELESAI") return;
+      if (Array.isArray(it.repairs) && it.repairs.some(Boolean)) return;
+      const day = logDateStr(it.time || log.time);
+      if (!day || day === today) return;
+      out.push({ log, item: it, day });
+    });
+  });
+  out.sort((a, b) => String(a.item.time || a.log.time).localeCompare(String(b.item.time || b.log.time)));
+  return out;
+}
 function getDoneToday() {
   const set = new Set();
   getAllCombos(todayStr()).forEach(c => {

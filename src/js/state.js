@@ -29,6 +29,15 @@ let repairLogId = null;
 let repairItemId = null;
 let repairPhoto = null;
 let repairUploading = false;
+let reviseLogId = null;
+let reviseItemId = null;
+let reviseVal = "OK";
+let revisePhoto = null;
+let reviseOriginalPhoto = null;
+let reviseUploading = false;
+let ngResolveItemKey = null;
+let ngResolveFindings = [];
+const ngResolvePending = new Set();
 
 function loadLocalDrafts() {
   try {

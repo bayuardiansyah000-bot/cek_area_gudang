@@ -141,15 +141,68 @@ function syncAreaToSection(name) {
   persistDraft();
 }
 function setValue(key, val) {
-  if (currentValues[key] === val) delete currentValues[key];
-  else currentValues[key] = val;
+  if (currentValues[key] === val) {
+    delete currentValues[key];
+    ngResolvePending.delete(String(key));
+    persistDraft();
+    renderItems(); renderSummary();
+    return;
+  }
+  if (val === "OK" && !editingLogId) {
+    const oldNg = openNgFindingsFor(currentSection, currentFloor, key);
+    if (oldNg.length) {
+      openNgResolveDialog(key, oldNg);
+      return;
+    }
+  }
+  applyValueChoice(key, val, false);
+}
+function applyValueChoice(key, val, resolveOldNg) {
+  currentValues[key] = val;
+  if (val === "OK" && resolveOldNg) ngResolvePending.add(String(key));
+  else ngResolvePending.delete(String(key));
   persistDraft();
-  if (val === "OK" && currentValues[key] === "OK" && !editingLogId) {
+  if (val === "OK" && !editingLogId) {
     queueAutoSave(key);
     return;
   }
   renderItems(); renderSummary();
 }
+function openNgResolveDialog(key, findings) {
+  ngResolveItemKey = String(key);
+  ngResolveFindings = findings.slice();
+  const item = floorItems(currentSection, currentFloor).find(it => String(it.id) === String(key));
+  document.getElementById("ngResolveSubtitle").textContent = `${currentSection} · Lantai ${currentFloor} · ${findings.length} temuan lama`;
+  document.getElementById("ngResolveItemLabel").textContent = item ? item.label : String(key);
+  document.getElementById("ngResolveList").innerHTML = findings.map(f => `
+    <div class="bg-white border border-rose-200 rounded-lg px-2.5 py-2">
+      <div class="text-[11px] font-semibold text-rose-800">${esc(fmtDateLabel(f.day))}</div>
+      <div class="text-[10px] text-slate-500">${esc(fmtTime(f.item.time || f.log.time, { hour: "2-digit", minute: "2-digit" }))} · ${esc(f.item.officer || f.log.officer || "-")}</div>
+      ${f.item.note ? `<div class="text-[10px] italic text-rose-700 mt-0.5">"${esc(f.item.note)}"</div>` : ""}
+    </div>`).join("");
+  document.getElementById("ngResolveModal").classList.remove("hidden");
+}
+function closeNgResolveDialog() {
+  document.getElementById("ngResolveModal").classList.add("hidden");
+  ngResolveItemKey = null;
+  ngResolveFindings = [];
+}
+function resolveNgChoice(choice) {
+  const key = ngResolveItemKey;
+  closeNgResolveDialog();
+  if (!key) return;
+  if (choice === "cancel") {
+    renderItems(); renderSummary();
+    return;
+  }
+  applyValueChoice(key, "OK", choice === "repair");
+}
+document.getElementById("ngResolveModal").addEventListener("click", e => {
+  if (e.target.id === "ngResolveModal") resolveNgChoice("cancel");
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !document.getElementById("ngResolveModal").classList.contains("hidden")) resolveNgChoice("cancel");
+});
 
 const autoSavingIds = new Set();
 const autoSaveQueue = new Map();
@@ -170,6 +223,7 @@ async function queueAutoSave(id) {
   const areaEl = document.getElementById("area");
   if (!officerEl.value.trim() || !areaEl.value.trim()) {
     delete currentValues[id];
+    ngResolvePending.delete(String(id));
     persistDraft();
     renderItems(); renderSummary();
     toast("Isi Nama Petugas dan Area Kerja dulu, lalu tekan OK lagi.", "amber");
@@ -193,6 +247,44 @@ async function queueAutoSave(id) {
   autoSaveTimer = setTimeout(() => { autoSaveChain = autoSaveChain.then(flushAutoSave); }, 500);
   await slideOutRow(id).catch(() => {});
   renderItems(); renderSummary();
+}
+async function resolveOldNgAfterSave_(section, floor, snapshot, logOkId, officer, pin) {
+  let repaired = 0;
+  let failed = 0;
+  for (const item of snapshot) {
+    const id = String(item.id);
+    if (!ngResolvePending.has(id)) continue;
+    ngResolvePending.delete(id);
+    const findings = openNgFindingsFor(section, floor, item.id);
+    for (const finding of findings) {
+      try {
+        const res = await gasPost("addRepair", {
+          logId: finding.log.id,
+          itemId: item.id,
+          time: item.time || new Date().toISOString(),
+          officer,
+          note: `Dicek ulang OK pada ${fmtDateLabel(todayStr())}.`,
+          photo: item.photo,
+          logOkId,
+          pin,
+        });
+        if (res.ok) {
+          applyRepairLocally_(res.result);
+          repaired++;
+        } else {
+          failed++;
+          if (/PIN bagian/i.test(res.error || "")) {
+            sessionStorage.removeItem("unlock_" + section);
+            sessionStorage.removeItem("pin_" + section);
+          }
+        }
+      } catch (err) {
+        failed++;
+      }
+    }
+  }
+  if (repaired) toast(`${repaired} temuan NG lama ditandai diperbaiki.`, "emerald");
+  if (failed) toast(`Cek tersimpan, tetapi ${failed} perbaikan lama gagal dicatat. Buka Temuan NG untuk mencatat manual.`, "amber");
 }
 async function flushAutoSave() {
   const batches = [...autoSaveQueue.values()];
@@ -224,6 +316,7 @@ async function flushAutoSave() {
     }
     if (res.ok) {
       applySavedLogLocally_(res.result, { section, floor, area, officer, note: "" }, snapshot, false);
+      await resolveOldNgAfterSave_(section, floor, snapshot, res.result.id, officer, sessionStorage.getItem("pin_" + section) || "");
       ids.forEach(id => {
         delete (draft.values || {})[id];
         delete (draft.photos || {})[id];
@@ -236,6 +329,9 @@ async function flushAutoSave() {
     release();
   }
   renderAll();
+  if (!document.getElementById("view-riwayat").classList.contains("hidden")) renderRiwayat();
+  if (!document.getElementById("view-ng").classList.contains("hidden")) renderNg();
+  if (!document.getElementById("view-rekap").classList.contains("hidden")) renderRekap();
 }
 function persistDraft() {
   const k = dk(currentSection, currentFloor);
