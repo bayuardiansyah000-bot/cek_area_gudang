@@ -218,34 +218,13 @@ async function logRows(logId: string): Promise<any[]> {
   );
 }
 
-function rowLabel(row: any): string {
-  return [row.lokasi_ruko, row.sub_area, row.nama_pengecekan]
-    .map((x) => str(x))
-    .filter(Boolean)
-    .join(" · ") || str(row.id_item);
-}
-
-function rowToItem(row: any): any {
-  return {
-    id: str(row.id_item),
-    label: rowLabel(row),
-    val: normVal(row.hasil_cek),
-    photo: photoOf(row.app_photo_json),
-    area: str(row.app_area),
-    officer: str(row.nama_petugas),
-    note: str(row.app_note || row.catatan),
-    time: row.timestamp,
-  };
-}
-
-function mergeItems(existingRows: any[], incoming: any[]): any[] {
-  const map = new Map<string, any>();
-  existingRows.forEach((r) => map.set(str(r.id_item), rowToItem(r)));
-  incoming.forEach((it) => {
-    const id = str(it.id);
-    if (id) map.set(id, it);
-  });
-  return Array.from(map.values());
+async function sessionIdFor(section: string, floor: number, date: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(`${section}|${floor}|${date}`));
+  const bytes = new Uint8Array(digest).slice(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 }
 
 function buildRows(args: {
@@ -326,10 +305,14 @@ async function assertNotComplete(section: string, floor: number, date: string): 
   }
 }
 
-async function insertLogRows(rows: any[], message: string): Promise<void> {
-  const res = await db.from("log_inspeksi").insert(rows);
+async function saveLogRows(rows: any[], message: string): Promise<void> {
+  const onConflict = "id_log,id_item";
+  const res = await db.from("log_inspeksi").upsert(rows, { onConflict });
   if (res.error && /app_revised_by/.test(res.error.message || "")) {
-    query(await db.from("log_inspeksi").insert(rows.map(({ app_revised_by, ...rest }) => rest)), message);
+    query(
+      await db.from("log_inspeksi").upsert(rows.map(({ app_revised_by, ...rest }) => rest), { onConflict }),
+      message,
+    );
     return;
   }
   query(res, message);
@@ -367,28 +350,16 @@ async function addLog(p: any): Promise<any> {
       .order("id"),
     "Gagal membaca log lama",
   );
-  const merged = mergeItems(existing, incoming);
+  const items = Array.from(new Map<string, any>(incoming.filter((it: any) => it.id).map((it: any) => [it.id, it])).values());
   await assertNotComplete(section, floor, date);
 
-  const sid = str(existing[0]?.id_sesi) || crypto.randomUUID();
-  const idLog = `${sid}|${section}|${floor}`;
+  const sid = str(existing[0]?.id_sesi) || (await sessionIdFor(section, floor, date));
+  const idLog = str(existing[0]?.id_log) || `${sid}|${section}|${floor}`;
   const baseTime = str(existing[0]?.timestamp) || time;
   const shift = str(existing[0]?.shift) || "Shift 1";
   const revisionCount = num(existing[0]?.app_revision_count);
-  const otherLogIds = [...new Set(existing.map((r) => str(r.id_log)))].filter((id) => id && id !== idLog);
-
-  query(
-    await db
-      .from("log_inspeksi")
-      .delete()
-      .eq("section", section)
-      .eq("floor", floor)
-      .eq("tanggal", date),
-    "Gagal menghapus log lama",
-  );
-
   const rows = buildRows({
-    items: merged,
+    items,
     idLog,
     idSesi: sid,
     section,
@@ -403,15 +374,10 @@ async function addLog(p: any): Promise<any> {
     revisedBy: str(existing[0]?.app_revised_by),
     revisionCount,
   });
-  await insertLogRows(rows, "Gagal menyimpan log");
-  if (otherLogIds.length) {
-    query(
-      await db.from("perbaikan").update({ log_id: idLog, id_sesi: sid }).in("log_id", otherLogIds),
-      "Gagal memindahkan catatan perbaikan",
-    );
-  }
+  await saveLogRows(rows, "Gagal menyimpan log");
 
-  return { id: idLog, time: baseTime, itemCount: merged.length, updated: existing.length > 0 };
+  const itemCount = new Set([...existing.map((r) => str(r.id_item)), ...items.map((it) => it.id)]).size;
+  return { id: idLog, time: baseTime, itemCount, updated: existing.length > 0 };
 }
 
 async function updateLog(p: any): Promise<any> {
@@ -437,11 +403,7 @@ async function updateLog(p: any): Promise<any> {
     time: str(it.time),
   }));
   const revisedAt = isoNow();
-
-  query(
-    await db.from("log_inspeksi").delete().eq("id_log", idLog),
-    "Gagal menghapus log untuk revisi",
-  );
+  const revisionCount = Math.max(...rows.map((row) => num(row.app_revision_count))) + 1;
 
   const newRows = buildRows({
     items: incoming,
@@ -457,9 +419,16 @@ async function updateLog(p: any): Promise<any> {
     time: str(first.timestamp),
     revisedAt,
     revisedBy: officer,
-    revisionCount: num(first.app_revision_count) + 1,
+    revisionCount,
   });
-  await insertLogRows(newRows, "Gagal menyimpan revisi");
+  await saveLogRows(newRows, "Gagal menyimpan revisi");
+  query(
+    await db
+      .from("log_inspeksi")
+      .update({ app_revised_at: revisedAt, app_revised_by: officer, app_revision_count: revisionCount })
+      .eq("id_log", idLog),
+    "Gagal mencatat revisi",
+  );
 
   return { id: idLog, revisedAt };
 }
