@@ -10,7 +10,7 @@ function photoButton(key) {
   const isUploading = uploadingPhotoKey === key;
 
   if (isUploading) {
-    return `<span class="w-10 h-10 grid place-items-center shrink-0" role="status" aria-label="Mengunggah foto"><span class="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-800 animate-spin"></span></span>`;
+    return `<span class="w-10 h-10 grid place-items-center shrink-0" role="status" aria-label="Memproses foto"><span class="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-800 animate-spin"></span></span>`;
   }
   if (photo && photo.thumb) {
     return `
@@ -49,35 +49,27 @@ async function handlePhotoFile(key, inputEl) {
   const file = inputEl.files && inputEl.files[0];
   if (!file) return;
   if (!requireOfficerForPhoto("officer")) { inputEl.value = ""; return; }
-  const item = floorItems(currentSection, currentFloor).find(it => String(it.id) === String(key));
+  const section = currentSection;
+  const floor = currentFloor;
+  const item = floorItems(section, floor).find(it => String(it.id) === String(key));
   uploadingPhotoKey = key;
   renderItems();
   try {
-    const base64 = await compressImageToBase64(file, 1000, 0.7, "", [`${currentSection} · Lantai ${currentFloor}`, item ? item.label : ""]);
-    const res = await gasPost("uploadPhoto", {
-      filename: `item_${key}_${Date.now()}.jpg`,
-      mimeType: "image/jpeg",
-      base64,
-      section: currentSection,
-      pin: sessionStorage.getItem("pin_" + currentSection) || "",
-    });
-    if (!res.ok) {
-      const msg = res.error || "";
-      if (/PIN bagian/i.test(msg)) {
-        sessionStorage.removeItem("unlock_" + currentSection);
-        sessionStorage.removeItem("pin_" + currentSection);
-        toast("PIN bagian berubah. Masukkan PIN lagi.", "amber");
-        selectSection(currentSection);
-      } else {
-        toast("Gagal unggah foto: " + msg, "rose");
-      }
-      return;
+    const base64 = await compressImageToBase64(file, 1000, 0.7, "", [`${section} · Lantai ${floor}`, item ? item.label : ""]);
+    const photoKey = `${dk(section, floor)}|${key}|${Date.now()}`;
+    const photo = { thumb: await smallThumb(base64), view: "", fileId: "", pending: photoKey };
+    await keepPhoto(photoKey, base64);
+    if (section === currentSection && floor === currentFloor) {
+      currentPhotos[key] = photo;
+      persistDraft();
+    } else {
+      const draft = data.drafts[dk(section, floor)] ||= { values: {}, photos: {} };
+      (draft.photos ||= {})[key] = photo;
+      save();
     }
-    currentPhotos[key] = { thumb: res.result.thumbUrl, view: res.result.viewUrl, fileId: res.result.fileId };
-    persistDraft();
     toast("Foto terlampir", "emerald");
   } catch (err) {
-    toast("Perhatian: gagal mengunggah foto. Periksa koneksi internet.", "rose");
+    toast("Foto gagal diproses. Ambil foto lagi.", "rose");
   } finally {
     uploadingPhotoKey = null;
     inputEl.value = "";
@@ -85,4 +77,13 @@ async function handlePhotoFile(key, inputEl) {
     if (currentValues[key] === "OK" && currentPhotos[key] && !editingLogId) queueAutoSave(key);
   }
 }
-
+async function smallThumb(base64) {
+  const img = new Image();
+  img.src = "data:image/jpeg;base64," + base64;
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = 120;
+  canvas.height = Math.round(120 * img.height / img.width);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.6);
+}

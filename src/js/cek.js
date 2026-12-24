@@ -204,13 +204,6 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !document.getElementById("ngResolveModal").classList.contains("hidden")) resolveNgChoice("cancel");
 });
 
-const autoSavingIds = new Set();
-const autoSaveQueue = new Map();
-let autoSaveTimer = null;
-let autoSaveChain = Promise.resolve();
-function autoSaveKey(section, floor, id) {
-  return `${dk(section, floor)}|${id}`;
-}
 async function slideOutRow(id) {
   const row = [...document.querySelectorAll("#itemList [data-item-row]")].find(el => el.dataset.itemRow === String(id));
   if (!row || reduceMotion.matches || !window.Motion) return;
@@ -233,18 +226,22 @@ async function queueAutoSave(id) {
   if (!(currentPhotos[id] && currentPhotos[id].thumb)) {
     renderItems(); renderSummary();
     toast(uploadingPhotoKey === id
-      ? "Foto sedang diunggah. Item tersimpan otomatis setelah foto masuk."
+      ? "Foto sedang diproses. Item tersimpan otomatis setelah foto masuk."
       : "Foto wajib. Ambil foto item ini, nanti tersimpan otomatis.", "amber");
     return;
   }
-  const group = dk(currentSection, currentFloor);
-  if (!autoSaveQueue.has(group)) {
-    autoSaveQueue.set(group, { section: currentSection, floor: currentFloor, area: areaEl.value.trim(), officer: officerEl.value.trim(), ids: new Set() });
-  }
-  autoSaveQueue.get(group).ids.add(String(id));
-  autoSavingIds.add(autoSaveKey(currentSection, currentFloor, id));
-  clearTimeout(autoSaveTimer);
-  autoSaveTimer = setTimeout(() => { autoSaveChain = autoSaveChain.then(flushAutoSave); }, 500);
+  const item = floorItems(currentSection, currentFloor).find(it => String(it.id) === String(id));
+  const day = todayStr();
+  outbox[outboxKey(currentSection, currentFloor, day, id)] = {
+    section: currentSection, floor: currentFloor, day, id: String(id), label: item ? item.label : String(id),
+    area: areaEl.value.trim(), officer: officerEl.value.trim(), time: new Date().toISOString(),
+    photo: currentPhotos[id], resolveNg: ngResolvePending.delete(String(id)),
+  };
+  saveOutbox();
+  delete currentValues[id];
+  delete currentPhotos[id];
+  persistDraft();
+  scheduleOutbox(500);
   await slideOutRow(id).catch(() => {});
   renderItems(); renderSummary();
 }
@@ -252,9 +249,6 @@ async function resolveOldNgAfterSave_(section, floor, snapshot, logOkId, officer
   let repaired = 0;
   let failed = 0;
   for (const item of snapshot) {
-    const id = String(item.id);
-    if (!ngResolvePending.has(id)) continue;
-    ngResolvePending.delete(id);
     const findings = openNgFindingsFor(section, floor, item.id);
     for (const finding of findings) {
       try {
@@ -285,53 +279,6 @@ async function resolveOldNgAfterSave_(section, floor, snapshot, logOkId, officer
   }
   if (repaired) toast(`${repaired} temuan NG lama ditandai diperbaiki.`, "emerald");
   if (failed) toast(`Cek tersimpan, tetapi ${failed} perbaikan lama gagal dicatat. Buka Temuan NG untuk mencatat manual.`, "amber");
-}
-async function flushAutoSave() {
-  const batches = [...autoSaveQueue.values()];
-  autoSaveQueue.clear();
-  for (const batch of batches) {
-    const { section, floor, area, officer, ids } = batch;
-    const draft = data.drafts[dk(section, floor)] || { values: {}, photos: {} };
-    const time = new Date().toISOString();
-    const snapshot = floorItems(section, floor)
-      .filter(item => ids.has(String(item.id)))
-      .map(item => {
-        const photo = (draft.photos || {})[item.id];
-        return {
-          id: item.id, label: item.label, val: "OK",
-          photo: photo ? { thumb: photo.thumb, view: photo.view, fileId: photo.fileId || "" } : null,
-          area, officer, note: "", time,
-        };
-      });
-    const release = () => ids.forEach(id => autoSavingIds.delete(autoSaveKey(section, floor, id)));
-    if (!snapshot.length) { release(); continue; }
-    let res;
-    try {
-      res = await gasPost("addLog", {
-        section, floor, area, officer, note: "", items: snapshot,
-        hasIssue: false, ngCount: 0, ngItems: [], pin: sessionStorage.getItem("pin_" + section) || "",
-      });
-    } catch (err) {
-      res = { ok: false, error: "Gagal terhubung ke server. Periksa koneksi internet." };
-    }
-    if (res.ok) {
-      applySavedLogLocally_(res.result, { section, floor, area, officer, note: "" }, snapshot, false);
-      await resolveOldNgAfterSave_(section, floor, snapshot, res.result.id, officer, sessionStorage.getItem("pin_" + section) || "");
-      ids.forEach(id => {
-        delete (draft.values || {})[id];
-        delete (draft.photos || {})[id];
-        if (section === currentSection && floor === currentFloor) { delete currentValues[id]; delete currentPhotos[id]; }
-      });
-      save();
-    } else {
-      toast(`Gagal menyimpan ${snapshot.length} item: ${res.error || ""}`, "rose");
-    }
-    release();
-  }
-  renderAll();
-  if (!document.getElementById("view-riwayat").classList.contains("hidden")) renderRiwayat();
-  if (!document.getElementById("view-ng").classList.contains("hidden")) renderNg();
-  if (!document.getElementById("view-rekap").classList.contains("hidden")) renderRekap();
 }
 function persistDraft() {
   const k = dk(currentSection, currentFloor);

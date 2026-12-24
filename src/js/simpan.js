@@ -95,6 +95,50 @@ function applyRepairLocally_(repair) {
 }
 
 /* ============ SUBMIT ============ */
+async function uploadDraftPhotos(keys) {
+  const btn = document.getElementById("btnSubmit");
+  const section = currentSection;
+  const floor = currentFloor;
+  const values = currentValues;
+  const photos = currentPhotos;
+  let sending = "";
+  btn.disabled = true;
+  try {
+    for (const key of keys) {
+      const photo = photos[key];
+      if (!photo || !photo.pending) continue;
+      sending = key;
+      const uploaded = await uploadPendingPhoto(photo, section, key);
+      if (currentPhotos !== photos || photos[key] !== photo) {
+        toast("Isian berubah saat foto dikirim. Tekan Simpan lagi.", "amber");
+        return false;
+      }
+      photos[key] = uploaded;
+      persistDraft();
+      await forgetPhoto(photo.pending);
+    }
+    return currentSection === section && currentFloor === floor && currentValues === values;
+  } catch (err) {
+    if (err.photoMissing) {
+      delete photos[sending];
+      if (currentPhotos === photos) persistDraft();
+      renderItems();
+      toast(err.message, "rose");
+    } else if (/PIN bagian/i.test(err.message)) {
+      sessionStorage.removeItem("unlock_" + section);
+      sessionStorage.removeItem("pin_" + section);
+      toast("PIN bagian berubah. Masukkan PIN lagi.", "amber");
+      if (currentSection === section) selectSection(section);
+    } else {
+      toast(err.rejected
+        ? "Gagal unggah foto: " + err.message
+        : "Belum terkirim karena sinyal. Isian dan foto aman di HP, tekan Simpan lagi nanti.", "rose");
+    }
+    return false;
+  } finally {
+    btn.disabled = false;
+  }
+}
 async function submit() {
   const items = floorItems(currentSection, currentFloor);
   if (items.length === 0) { alert("Tidak ada item."); return; }
@@ -103,7 +147,8 @@ async function submit() {
     ? new Set((revisingLog.items || []).filter(it => it && it.id).map(it => String(it.id)))
     : new Set();
   const savedIds = editingLogId ? new Set() : todayFilledIds(currentSection, currentFloor);
-  const pendingItems = items.filter(i => !savedIds.has(String(i.id)));
+  const queued = editingLogId ? new Set() : queuedIds(currentSection, currentFloor);
+  const pendingItems = items.filter(i => !savedIds.has(String(i.id)) && !queued.has(String(i.id)));
   const activeKeys = editingLogId
     ? items.filter(i => revisionIds.has(String(i.id))).map(i => i.id)
     : pendingItems.filter(i => currentValues[i.id]).map(i => i.id);
@@ -135,7 +180,7 @@ async function submit() {
     return;
   }
   if (uploadingPhotoKey) {
-    alert("Masih ada foto yang sedang diunggah, tunggu sebentar.");
+    alert("Masih ada foto yang sedang diproses, tunggu sebentar.");
     return;
   }
 
@@ -145,6 +190,8 @@ async function submit() {
     alert(`${currentSection} Lantai ${currentFloor} sudah dicek hari ini.\n\nGunakan tab Riwayat → buka detail cek → tombol pensil pada item yang mau diubah, bukan mengisi ulang dari nol.`);
     return;
   }
+
+  if (!(await uploadDraftPhotos(activeKeys))) return;
 
   const snapshotItems = items.filter(i => activeKeys.indexOf(i.id) !== -1);
   const submittedAt = new Date().toISOString();
@@ -236,7 +283,7 @@ async function submit() {
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (err) {
-    toast("Perhatian: gagal terhubung ke server. Periksa koneksi internet, lalu coba lagi.", "rose");
+    toast("Belum terkirim karena sinyal. Isian dan foto aman di HP, tekan Simpan lagi nanti.", "rose");
   } finally {
     btn.disabled = false;
   }
