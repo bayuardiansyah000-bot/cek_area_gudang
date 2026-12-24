@@ -17,6 +17,7 @@ async function verifySectionPin(section, pin) {
   if (res.result && res.result.valid) {
     sessionStorage.setItem("unlock_" + section, "1");
     sessionStorage.setItem("pin_" + section, pin);
+    scheduleOutbox();
     return true;
   }
   return false;

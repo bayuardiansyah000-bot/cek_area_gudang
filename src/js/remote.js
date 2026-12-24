@@ -9,6 +9,10 @@ async function readJsonResponse(res) {
 }
 
 /* ---------- BACKEND SUPABASE (baca langsung, tulis lewat Edge Function) ---------- */
+const REQUEST_TIMEOUT_MS = 60 * 1000;
+function requestTimeout() {
+  return AbortSignal.timeout ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined;
+}
 async function supabaseFetch_(path) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     throw new Error("Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY.");
@@ -20,6 +24,7 @@ async function supabaseFetch_(path) {
       Authorization: "Bearer " + SUPABASE_ANON_KEY,
     },
     cache: "no-store",
+    signal: requestTimeout(),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -51,6 +56,7 @@ async function supabasePost_(action, payload, password) {
       Authorization: "Bearer " + SUPABASE_ANON_KEY,
     },
     body: JSON.stringify({ action, payload, password: password || "" }),
+    signal: requestTimeout(),
   });
   return readJsonResponse(res);
 }

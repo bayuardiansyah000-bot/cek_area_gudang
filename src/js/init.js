@@ -5,6 +5,7 @@ function renderAll() {
   renderPending();
   renderSide();
   renderSummary();
+  renderOutboxBar();
   renderItems();
   renderRevisionBanner();
   populateAreaOptions();
@@ -87,6 +88,7 @@ async function pollMeta() {
   try {
     const json = await gasGetMeta();
     if (!json || !json.ok) return;
+    scheduleOutbox();
 
     if (!json.meta) {
       metaSupported = false;
@@ -114,6 +116,8 @@ document.addEventListener("visibilitychange", () => {
 
 (async function init() {
   loadLocalDrafts();
+  loadOutbox();
+  cleanUnusedPhotos();
   await loadAll();
   await loadUncheckedAreas();
   lastFullRefresh = Date.now();
@@ -142,6 +146,7 @@ document.addEventListener("visibilitychange", () => {
   }
 
   loadJadwal();
+  scheduleOutbox();
   await primeMeta();
   setInterval(pollMeta, META_POLL_MS);
 

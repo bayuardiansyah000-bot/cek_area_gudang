@@ -52,7 +52,7 @@ function renderSummary() {
   const draft = data.drafts[key] || {};
   const savedIds = editingLogId ? new Set() : todayFilledIds(currentSection, currentFloor);
   const draftIds = Object.keys(draft.values || {}).filter(k => draft.values[k]);
-  const filled = new Set([...savedIds, ...draftIds]).size;
+  const filled = new Set([...savedIds, ...draftIds, ...(editingLogId ? [] : queuedIds(currentSection, currentFloor))]).size;
 
   if (total === 0) {
     morph(bar, `<div class="rounded-xl p-3 border border-dashed border-slate-300 bg-white text-center text-xs text-slate-500">
@@ -96,12 +96,12 @@ function renderItems() {
   } else {
     hiddenIds = todayFilledIds(currentSection, currentFloor);
   }
-  const pendingItems = items.filter(item =>
-    !hiddenIds.has(String(item.id)) && (editingLogId || !autoSavingIds.has(autoSaveKey(currentSection, currentFloor, item.id))));
+  const queued = editingLogId ? new Set() : queuedIds(currentSection, currentFloor);
+  const pendingItems = items.filter(item => !hiddenIds.has(String(item.id)) && !queued.has(String(item.id)));
 
   if (pendingItems.length === 0) {
     morph(list, `<div class="text-center text-slate-500 py-12 text-sm">
-      Semua item sudah tersimpan.<br>
+      ${queued.size ? "Semua item sudah diisi, sebagian masih dikirim." : "Semua item sudah tersimpan."}<br>
       Untuk mengubah hasil, buka tab <b>Riwayat</b> → detail cek → tombol pensil pada item.
     </div>`);
     updateResetVisibility();
