@@ -32,22 +32,174 @@ function fmtDayMonth(dateStr) {
   const d = new Date(dateStr + "T12:00:00");
   return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 }
-function openNgFindingsFor(section, floor, itemId) {
-  const today = todayStr();
+function ngNormText_(value) {
+  return String(value === undefined || value === null ? "" : value).trim().replace(/\s+/g, " ").toLowerCase();
+}
+function ngTimeMs_(value) {
+  const ms = Date.parse(value || "");
+  return Number.isFinite(ms) ? ms : 0;
+}
+function ngRepairsOf_(item) {
+  return item && Array.isArray(item.repairs) ? item.repairs.filter(Boolean) : [];
+}
+function ngRepairMs_(repair) {
+  const ms = Date.parse((repair && (repair.time || repair.createdAt)) || "");
+  return Number.isFinite(ms) ? ms : null;
+}
+function ngFirstRepairMs_(item) {
+  const times = ngRepairsOf_(item).map(ngRepairMs_).filter(ms => ms !== null);
+  return times.length ? Math.min(...times) : null;
+}
+function ngOccurrenceRepaired_(item) {
+  if (!item) return false;
+  return item.repairStatus === "SELESAI" || ngRepairsOf_(item).length > 0;
+}
+function ngFindingIdentity_(section, floor, itemId, label) {
+  const id = String(itemId === undefined || itemId === null ? "" : itemId).trim();
+  const itemPart = id ? `id:${id}` : `label:${ngNormText_(label)}`;
+  return `${ngNormText_(section)}|${Number(floor) || 0}|${itemPart}`;
+}
+function collectNgOccurrences_() {
   const out = [];
   data.logs.forEach(log => {
-    if (!log || log.section !== section || Number(log.floor) !== Number(floor)) return;
-    (log.items || []).forEach(it => {
-      if (!it || String(it.id) !== String(itemId)) return;
-      if (it.val !== "NG" || it.repairStatus === "SELESAI") return;
-      if (Array.isArray(it.repairs) && it.repairs.some(Boolean)) return;
-      const day = logDateStr(it.time || log.time);
-      if (!day || day === today) return;
-      out.push({ log, item: it, day });
+    if (!log) return;
+    logItems(log).forEach(it => {
+      if (!it || it.val !== "NG") return;
+      const time = it.time || log.time || "";
+      const day = logDateStr(time);
+      if (!day) return;
+      const itemId = it.id === undefined || it.id === null ? "" : String(it.id).trim();
+      const label = it.label || it.id || "-";
+      const repairs = ngRepairsOf_(it);
+      out.push({
+        log,
+        item: it,
+        logId: log.id,
+        itemId,
+        identity: ngFindingIdentity_(log.section || "", Number(log.floor) || 0, itemId, label),
+        section: log.section || "",
+        floor: Number(log.floor) || 0,
+        label,
+        area: it.area || log.area || "",
+        officer: String(it.officer || log.officer || "").trim(),
+        time,
+        day,
+        timeMs: ngTimeMs_(time),
+        note: it.note !== undefined && it.note !== null ? String(it.note) : "",
+        photo: it.photo || null,
+        repairs,
+        repaired: ngOccurrenceRepaired_(it),
+        firstRepairMs: ngFirstRepairMs_(it),
+      });
     });
   });
-  out.sort((a, b) => String(a.item.time || a.log.time).localeCompare(String(b.item.time || b.log.time)));
   return out;
+}
+function openNgOccurrencesFor_(section, floor, itemId) {
+  const id = String(itemId === undefined || itemId === null ? "" : itemId).trim();
+  if (!id) return [];
+  const sec = ngNormText_(section);
+  const fl = Number(floor) || 0;
+  return collectNgOccurrences_()
+    .filter(o => !o.repaired && o.itemId === id && ngNormText_(o.section) === sec && o.floor === fl)
+    .sort((a, b) => a.timeMs - b.timeMs || String(a.logId).localeCompare(String(b.logId)));
+}
+// Satu siklus temuan: laporan NG berulang untuk item yang sama selama belum
+// tuntas dihitung satu temuan. Setelah semua laporannya diperbaiki, NG baru
+// di kemudian hari menjadi temuan baru.
+function ngEpisodeClosed_(occurrences) {
+  return occurrences.length > 0 && occurrences.every(o => o.repaired);
+}
+function ngFinalizeFinding_(occurrences) {
+  const sorted = occurrences.slice().sort((a, b) => a.timeMs - b.timeMs || String(a.logId).localeCompare(String(b.logId)));
+  const openOccurrences = sorted.filter(o => !o.repaired);
+  const primary = openOccurrences[0] || sorted[0];
+  const latest = sorted[sorted.length - 1];
+  const repairs = [];
+  sorted.forEach(o => o.repairs.forEach(r => repairs.push(r)));
+  repairs.sort((a, b) => {
+    const at = ngRepairMs_(a);
+    const bt = ngRepairMs_(b);
+    return (at === null ? 0 : at) - (bt === null ? 0 : bt)
+      || String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+  });
+  const officerMap = new Map();
+  sorted.forEach(o => {
+    const name = o.officer || "-";
+    const key = ngNormText_(name) || "-";
+    if (!officerMap.has(key)) officerMap.set(key, { name, count: 0 });
+    officerMap.get(key).count++;
+  });
+  const today = todayStr();
+  const todayMs = Date.parse(today + "T00:00:00Z");
+  const dayMs = Date.parse(primary.day + "T00:00:00Z");
+  return {
+    key: `${primary.identity}|${sorted[0].logId}|${sorted[0].time}`,
+    identity: primary.identity,
+    section: primary.section,
+    floor: primary.floor,
+    itemId: primary.itemId,
+    label: latest.label || primary.label,
+    area: latest.area || primary.area,
+    log: primary.log,
+    item: primary.item,
+    logId: primary.logId,
+    primary,
+    officer: primary.officer,
+    day: primary.day,
+    time: primary.time,
+    note: primary.note,
+    photo: primary.photo,
+    occurrences: sorted,
+    openOccurrences,
+    openCount: openOccurrences.length,
+    reportCount: sorted.length,
+    repaired: openOccurrences.length === 0,
+    firstDay: sorted[0].day,
+    lastDay: latest.day,
+    firstTimeMs: sorted[0].timeMs,
+    lastTimeMs: latest.timeMs,
+    age: Number.isFinite(dayMs) && Number.isFinite(todayMs) ? Math.max(0, Math.round((todayMs - dayMs) / 86400000)) : 0,
+    officers: [...officerMap.values()],
+    repairs,
+    lastRepair: repairs[repairs.length - 1] || null,
+  };
+}
+function buildNgFindings_() {
+  const byItem = new Map();
+  collectNgOccurrences_().forEach(o => {
+    if (!byItem.has(o.identity)) byItem.set(o.identity, []);
+    byItem.get(o.identity).push(o);
+  });
+  const out = [];
+  byItem.forEach(list => {
+    const sorted = list.slice().sort((a, b) => a.timeMs - b.timeMs || String(a.logId).localeCompare(String(b.logId)));
+    let current = [];
+    let closedAt = null;
+    const flush = () => {
+      if (!current.length) return;
+      out.push(ngFinalizeFinding_(current));
+      current = [];
+    };
+    sorted.forEach(o => {
+      if (current.length && ngEpisodeClosed_(current) && closedAt !== null && o.timeMs > closedAt) {
+        flush();
+        closedAt = null;
+      }
+      current.push(o);
+      if (ngEpisodeClosed_(current)) {
+        closedAt = Math.max(...current.map(x => x.firstRepairMs !== null ? x.firstRepairMs : x.timeMs));
+      } else {
+        closedAt = null;
+      }
+    });
+    flush();
+  });
+  return out;
+}
+function openNgFindingsFor(section, floor, itemId) {
+  const today = todayStr();
+  return openNgOccurrencesFor_(section, floor, itemId).filter(o => o.day !== today);
 }
 function getDoneToday() {
   const set = new Set();
@@ -115,14 +267,9 @@ function renderPending() {
 function renderSideNg() {
   const box = document.getElementById("sideNg");
   if (!box) return;
-  const open = [];
-  data.logs.forEach(l => {
-    if (!l || !Array.isArray(l.items)) return;
-    l.items.forEach(it => {
-      if (it && it.val === "NG" && it.repairStatus !== "SELESAI") open.push({ log: l, item: it });
-    });
-  });
-  open.sort((a, b) => String(a.log.time).localeCompare(String(b.log.time)));
+  const open = buildNgFindings_()
+    .filter(f => !f.repaired)
+    .sort((a, b) => String(a.time).localeCompare(String(b.time)));
   const today = todayStr();
   box.hidden = !open.length;
   morph(box, open.length ? `
@@ -132,14 +279,13 @@ function renderSideNg() {
         <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white tabular-nums">${open.length}</span>
       </div>
       <div class="mt-2 space-y-1.5">
-        ${open.map(({ log, item }) => {
-          const day = logDateStr(log.time);
-          const age = Math.round((new Date(today) - new Date(day)) / 86400000);
+        ${open.map(f => {
+          const age = Math.round((new Date(today) - new Date(f.day)) / 86400000);
           return `
-            <button data-log="${esc(log.id)}" data-item="${esc(item.id)}" onclick="openRepairForm(this.dataset.log, this.dataset.item)" class="w-full text-left rounded-lg bg-rose-50 border border-rose-200 p-2 hover:bg-rose-100">
-              <span class="block text-xs font-semibold text-rose-900 leading-snug">${esc(item.label || item.id)}</span>
-              <span class="block text-[11px] text-slate-600 mt-0.5">${esc(log.section || "-")} · L${Number(log.floor) || "-"} · ${esc(fmtShortDate(day))}${age > 0 ? ` <b class="text-rose-700">(${age} hari)</b>` : ""}</span>
-              ${item.note ? `<span class="block text-[11px] italic text-rose-700 mt-0.5">"${esc(item.note)}"</span>` : ""}
+            <button data-log="${esc(f.logId)}" data-item="${esc(f.itemId)}" onclick="openRepairForm(this.dataset.log, this.dataset.item)" class="w-full text-left rounded-lg bg-rose-50 border border-rose-200 p-2 hover:bg-rose-100">
+              <span class="block text-xs font-semibold text-rose-900 leading-snug">${esc(f.label || f.itemId)}</span>
+              <span class="block text-[11px] text-slate-600 mt-0.5">${esc(f.section || "-")} · L${Number(f.floor) || "-"} · ${esc(fmtShortDate(f.day))}${age > 0 ? ` <b class="text-rose-700">(${age} hari)</b>` : ""}${f.reportCount > 1 ? ` · ${f.reportCount} laporan` : ""}</span>
+              ${f.note ? `<span class="block text-[11px] italic text-rose-700 mt-0.5">"${esc(f.note)}"</span>` : ""}
               <span class="block text-[11px] font-semibold text-rose-700 mt-1">Catat perbaikan</span>
             </button>`;
         }).join("")}

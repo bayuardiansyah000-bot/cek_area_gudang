@@ -19,40 +19,7 @@ function ngAgeLabel(days) {
   return days <= 0 ? "Hari ini" : `${days} hari`;
 }
 function ngFindings() {
-  const out = [];
-  const today = todayStr();
-  const todayMs = Date.parse(today + "T00:00:00Z");
-  data.logs.forEach(log => {
-    if (!log) return;
-    logItems(log).forEach(it => {
-      if (!it || it.val !== "NG") return;
-      const time = it.time || log.time || "";
-      const day = logDateStr(time);
-      if (!day) return;
-      const repairs = Array.isArray(it.repairs) ? it.repairs.filter(Boolean) : [];
-      const lastRepair = repairs[repairs.length - 1] || null;
-      out.push({
-        log,
-        item: it,
-        logId: log.id,
-        itemId: it.id || "",
-        section: log.section || "",
-        floor: Number(log.floor) || 0,
-        label: it.label || it.id || "-",
-        area: it.area || log.area || "",
-        officer: it.officer || log.officer || "",
-        time,
-        day,
-        note: it.note !== undefined && it.note !== null ? String(it.note) : "",
-        photo: it.photo || null,
-        repairs,
-        lastRepair,
-        repaired: it.repairStatus === "SELESAI",
-        age: Math.max(0, Math.round((todayMs - Date.parse(day + "T00:00:00Z")) / 86400000)),
-      });
-    });
-  });
-  return out;
+  return buildNgFindings_();
 }
 function ngDateRange() {
   const today = todayStr();
@@ -84,13 +51,17 @@ function ngMatches(f, range) {
   const q = ngQuery.trim().toLowerCase();
   if (q) {
     const hay = [
-      f.label, f.area, f.section, f.officer, f.note,
+      f.label, f.area, f.section,
+      ...f.occurrences.map(o => `${o.label || ""} ${o.area || ""} ${o.officer || ""} ${o.note || ""}`),
       ...f.repairs.map(r => `${r.officer || ""} ${r.note || ""}`),
     ].join(" ").toLowerCase();
     if (!hay.includes(q)) return false;
   }
-  if (range && range.from && f.day < range.from) return false;
-  if (range && range.to && f.day > range.to) return false;
+  if (range && (range.from || range.to)) {
+    const inRange = f.occurrences.some(o =>
+      (!range.from || o.day >= range.from) && (!range.to || o.day <= range.to));
+    if (!inRange) return false;
+  }
   return true;
 }
 function pickNgStatus(value) {
@@ -131,6 +102,11 @@ function ngPresetButton(value, label) {
     <button type="button" onclick="pickNgPreset('${value}')" aria-pressed="${active}"
       class="h-8 px-2.5 rounded-lg border text-xs font-semibold ${active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}">${label}</button>`;
 }
+function ngOfficerSummary(f) {
+  const list = f.officers || [];
+  if (!list.length) return "-";
+  return list.map(o => o.count > 1 ? `${o.name} (${o.count}×)` : o.name).join(", ");
+}
 function ngCard(f) {
   const isOpen = !f.repaired;
   const repair = f.lastRepair;
@@ -142,12 +118,48 @@ function ngCard(f) {
       <div class="flex items-start gap-2">
         <div class="min-w-0 flex-1">
           <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Perbaikan terakhir</div>
-          <div class="text-[11px] font-semibold text-emerald-900 leading-snug">${esc(repair.officer || "-")} · ${esc(ngWhen(repair.time))}</div>
+          <div class="text-[11px] font-semibold text-emerald-900 leading-snug">${esc(repair.officer || "-")} · ${esc(ngWhen(repair.time || repair.createdAt))}</div>
           ${repair.note ? `<div class="text-[11px] text-emerald-900 mt-0.5 leading-snug">"${esc(repair.note)}"</div>` : ""}
-          ${f.repairs.length > 1 ? `<div class="text-[10px] text-emerald-700 mt-0.5">${f.repairs.length} catatan perbaikan</div>` : ""}
         </div>
         ${repairPhoto}
       </div>
+    </div>` : "";
+  const latest = f.openOccurrences.length ? f.openOccurrences[f.openOccurrences.length - 1] : f.occurrences[f.occurrences.length - 1];
+  const latestNote = latest && latest.note
+    ? `<div class="text-[11px] text-slate-600 mt-1 leading-snug"><span class="font-semibold">Catatan terbaru (${esc(fmtDayMonth(latest.day))}, ${esc(latest.officer || "-")}):</span> <span class="italic">"${esc(latest.note)}"</span></div>`
+    : "";
+  const reportBox = f.reportCount > 1 ? `
+    <div class="mt-1.5 rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2">
+      <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nama pengisi &amp; riwayat laporan</div>
+      <div class="text-[11px] text-slate-700 mt-0.5 leading-snug">${esc(ngOfficerSummary(f))}</div>
+      ${latestNote}
+      <details class="mt-1.5">
+        <summary class="cursor-pointer text-[11px] font-semibold text-slate-600 hover:text-slate-900">Lihat ${f.reportCount} laporan</summary>
+        <ul class="mt-1.5 space-y-1.5 max-h-52 overflow-y-auto pr-1">
+          ${f.occurrences.map(o => `
+            <li class="flex items-start gap-2 rounded-lg bg-white border border-slate-200 px-2 py-1.5">
+              ${o.photo && o.photo.thumb ? `<img src="${esc(o.photo.thumb)}" data-url="${esc(o.photo.view || o.photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" alt="Foto laporan" class="w-9 h-9 rounded object-cover border border-rose-200 cursor-pointer shrink-0">` : ""}
+              <div class="min-w-0 flex-1">
+                <div class="text-[10px] font-semibold text-slate-600 leading-snug">${esc(fmtDateLabel(o.day))} · ${esc(fmtTime(o.time, { hour: "2-digit", minute: "2-digit" }))} · <span class="text-slate-800">${esc(o.officer || "-")}</span></div>
+                ${o.note ? `<div class="text-[11px] italic text-slate-600 mt-0.5 leading-snug">"${esc(o.note)}"</div>` : ""}
+                <div class="mt-1 flex items-center gap-2 flex-wrap">
+                  <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${o.repaired ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${o.repaired ? "Sudah diperbaiki" : "Belum diperbaiki"}</span>
+                  <button type="button" data-log="${esc(o.logId)}" onclick="viewLogById(this.dataset.log)" class="text-[10px] font-semibold text-blue-700 hover:underline">Lihat cek</button>
+                </div>
+                ${o.repairs.map(r => `
+                  <div class="mt-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-1">
+                    <div class="flex items-start gap-1.5">
+                      ${r.photo && r.photo.thumb ? `<img src="${esc(r.photo.thumb)}" data-url="${esc(r.photo.view || r.photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" alt="Foto perbaikan" class="w-7 h-7 rounded object-cover border border-emerald-300 cursor-pointer shrink-0">` : ""}
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[10px] font-semibold text-emerald-800 leading-snug">Diperbaiki ${esc(r.officer || "-")} · ${esc(ngWhen(r.time || r.createdAt))}</div>
+                        ${r.note ? `<div class="text-[10px] text-emerald-900 leading-snug">"${esc(r.note)}"</div>` : ""}
+                      </div>
+                    </div>
+                  </div>`).join("")}
+              </div>
+            </li>`).join("")}
+        </ul>
+      </details>
     </div>` : "";
   const photo = f.photo && f.photo.thumb
     ? `<div class="pt-0.5"><img src="${esc(f.photo.thumb)}" data-url="${esc(f.photo.view || f.photo.thumb)}" onclick="openPhotoUrl(this.dataset.url)" onerror="this.remove()" alt="Foto temuan" class="w-16 h-16 rounded-lg object-cover border border-rose-300 cursor-pointer"></div>`
@@ -172,12 +184,14 @@ function ngCard(f) {
             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">BELUM DIPERBAIKI</span>
                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 tabular-nums">${ngAgeLabel(f.age)}</span>`
             : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">SUDAH DIPERBAIKI</span>`}
+          ${f.reportCount > 1 ? `<span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">${f.reportCount} laporan → 1 temuan</span>` : ""}
         </div>
         <div class="font-semibold text-sm text-slate-900 leading-snug">${esc(f.label)}</div>
         <div class="text-[11px] text-slate-500">${esc(f.section)} · Lantai ${f.floor}${f.area ? ` · ${esc(f.area)}` : ""}</div>
         <div class="text-[11px] text-slate-500">Ditemukan ${esc(fmtDateLabel(f.day))} · ${esc(fmtTime(f.time, { hour: "2-digit", minute: "2-digit" }))} · oleh <b class="text-slate-700">${esc(f.officer || "-")}</b></div>
-        ${f.note ? `<div class="text-[11px] italic text-slate-600 leading-snug">"${esc(f.note)}"</div>` : ""}
-        ${photo}
+        ${f.reportCount > 1 ? "" : (f.note ? `<div class="text-[11px] italic text-slate-600 leading-snug">"${esc(f.note)}"</div>` : "")}
+        ${f.reportCount > 1 ? "" : photo}
+        ${reportBox}
         ${repairBox}
         <div class="flex flex-wrap gap-1.5 pt-1">
           ${repairButton}
@@ -255,10 +269,10 @@ function renderNg() {
     note.classList.toggle("hidden", outside <= 0);
   }
 
-  const openSorted = open.slice().sort((a, b) => a.day.localeCompare(b.day) || String(a.time).localeCompare(String(b.time)));
+  const openSorted = open.slice().sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.time).localeCompare(String(b.time)));
   const doneSorted = done.slice().sort((a, b) => {
-    const at = a.lastRepair ? new Date(a.lastRepair.time).getTime() : 0;
-    const bt = b.lastRepair ? new Date(b.lastRepair.time).getTime() : 0;
+    const at = a.lastRepair ? ngTimeMs_(a.lastRepair.time || a.lastRepair.createdAt) : 0;
+    const bt = b.lastRepair ? ngTimeMs_(b.lastRepair.time || b.lastRepair.createdAt) : 0;
     return bt - at || String(b.time).localeCompare(String(a.time));
   });
   const list = ngStatusFilter === "open" ? openSorted : ngStatusFilter === "done" ? doneSorted : [...openSorted, ...doneSorted];

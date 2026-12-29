@@ -50,7 +50,8 @@ function doOpenRepairForm(log, item) {
   repairItemId = item.id;
   repairPhoto = null;
   repairUploading = false;
-  document.getElementById("repairSubtitle").textContent = `${log.section} · Lantai ${log.floor} · ${log.area || "-"}`;
+  const targetCount = Math.max(1, openNgOccurrencesFor_(log.section, Number(log.floor), item.id).length);
+  document.getElementById("repairSubtitle").textContent = `${log.section} · Lantai ${log.floor} · ${targetCount > 1 ? `${targetCount} laporan dalam 1 temuan` : "1 laporan"}`;
   document.getElementById("repairItemLabel").textContent = item.label || item.id;
   document.getElementById("repairItemNote").textContent = item.note ? `Catatan temuan: "${item.note}"` : "Tidak ada catatan temuan.";
   document.getElementById("repairOfficer").value = "";
@@ -116,7 +117,9 @@ async function handleRepairPhotoFile(inputEl) {
 async function saveRepair() {
   if (!repairLogId || !repairItemId) return;
   if (repairUploading) { alert("Foto perbaikan masih diunggah. Tunggu sebentar."); return; }
-  const log = data.logs.find(l => l.id === repairLogId);
+  const logId = repairLogId;
+  const itemId = repairItemId;
+  const log = data.logs.find(l => l.id === logId);
   if (!log) { toast("Data cek tidak ditemukan.", "rose"); closeRepairForm(); return; }
 
   const officer = document.getElementById("repairOfficer").value.trim();
@@ -126,43 +129,79 @@ async function saveRepair() {
   const time = wibLocalToIso(document.getElementById("repairTime").value);
   if (!time) { alert("Isi waktu perbaikan dulu."); document.getElementById("repairTime").focus(); return; }
 
-  const logId = repairLogId;
-  const itemId = repairItemId;
-  const btn = document.getElementById("btnRepairSave");
-  const label = btn ? btn.textContent : "";
-  if (btn) { btn.disabled = true; btn.textContent = "Menyimpan..."; }
-  try {
-    const res = await gasPost("addRepair", {
-      logId: logId,
-      itemId: itemId,
-      time: time,
-      officer: officer,
-      note: note,
-      photo: repairPhoto,
-      pin: sessionStorage.getItem("pin_" + log.section) || "",
-    });
-    if (!res.ok) {
-      const msg = res.error || "";
-      if (/PIN bagian/i.test(msg)) {
-        sessionStorage.removeItem("unlock_" + log.section);
-        sessionStorage.removeItem("pin_" + log.section);
-        toast("PIN bagian berubah. Masukkan PIN lagi.", "amber");
-        closeRepairForm();
-        openRepairForm(logId, itemId);
-      } else {
-        toast("Gagal menyimpan perbaikan: " + msg, "rose");
-      }
-      return;
-    }
-    closeRepairForm();
-    applyRepairLocally_(res.result);
-    toast("Perbaikan tercatat.", "emerald");
+  const refreshAfterRepair = () => {
     renderRiwayat();
     renderAll();
     if (!document.getElementById("view-ng").classList.contains("hidden")) renderNg();
     if (!document.getElementById("view-rekap").classList.contains("hidden")) renderRekap();
-  } catch (err) {
-    toast("Perhatian: gagal menyimpan perbaikan. Periksa koneksi internet.", "rose");
+  };
+
+  // Satu temuan bisa punya beberapa laporan NG terbuka (beda hari/petugas).
+  // Simpan perbaikan yang sama ke semua laporan itu supaya temuan benar-benar tertutup.
+  const targets = openNgOccurrencesFor_(log.section, Number(log.floor), itemId);
+  if (!targets.length) {
+    closeRepairForm();
+    toast("Temuan NG ini sudah diperbaiki.", "amber");
+    refreshAfterRepair();
+    return;
+  }
+
+  const btn = document.getElementById("btnRepairSave");
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Menyimpan..."; }
+  const pin = sessionStorage.getItem("pin_" + log.section) || "";
+  let okCount = 0;
+  let failCount = 0;
+  let lastError = "";
+  let pinFailed = false;
+  try {
+    for (const target of targets) {
+      try {
+        const res = await gasPost("addRepair", {
+          logId: target.logId,
+          itemId: target.itemId || itemId,
+          time: time,
+          officer: officer,
+          note: note,
+          photo: repairPhoto,
+          pin: pin,
+        });
+        if (res && res.ok) {
+          applyRepairLocally_(res.result);
+          okCount++;
+          continue;
+        }
+        failCount++;
+        lastError = (res && res.error) || "";
+        if (/PIN bagian/i.test(lastError)) { pinFailed = true; break; }
+      } catch (err) {
+        failCount++;
+        lastError = "Gagal terhubung ke server. Periksa koneksi internet.";
+      }
+    }
+    if (pinFailed) failCount += Math.max(0, targets.length - okCount - failCount);
+    if (okCount) refreshAfterRepair();
+    if (pinFailed) {
+      sessionStorage.removeItem("unlock_" + log.section);
+      sessionStorage.removeItem("pin_" + log.section);
+      closeRepairForm();
+      toast(okCount ? `${okCount} laporan tersimpan. PIN bagian berubah, masukkan PIN lagi untuk sisanya.` : "PIN bagian berubah. Masukkan PIN lagi.", "amber");
+      openRepairForm(logId, itemId);
+      return;
+    }
+    if (!failCount) {
+      closeRepairForm();
+      toast(okCount > 1 ? `Perbaikan tercatat untuk ${okCount} laporan dalam 1 temuan.` : "Perbaikan tercatat.", "emerald");
+      return;
+    }
+    if (okCount) {
+      const remaining = openNgOccurrencesFor_(log.section, Number(log.floor), itemId).length;
+      const subtitle = document.getElementById("repairSubtitle");
+      if (subtitle) subtitle.textContent = `${log.section} · Lantai ${log.floor} · ${remaining} laporan tersisa`;
+      toast(`${okCount} laporan tersimpan, ${failCount} gagal. Tekan Simpan Perbaikan lagi untuk mengulang sisanya.`, "amber");
+    } else {
+      toast(`Gagal menyimpan perbaikan${lastError ? `: ${lastError}` : "."}`, "rose");
+    }
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = label; }
   }

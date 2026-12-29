@@ -120,7 +120,7 @@ function renderItems() {
             <svg viewBox="0 0 24 24" class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
             NG sejak ${esc(fmtDayMonth(oldest.day))} · belum diperbaiki
           </span>
-          ${oldNg.length > 1 ? `<span class="text-[10px] text-slate-500">+${oldNg.length - 1} temuan lain</span>` : ""}
+          ${oldNg.length > 1 ? `<span class="text-[10px] text-slate-500">${oldNg.length} laporan</span>` : ""}
           <button type="button" data-log="${esc(oldest.log.id)}" data-item="${esc(oldest.item.id || item.id)}" onclick="openRepairForm(this.dataset.log, this.dataset.item)" class="text-[10px] font-bold text-rose-700 underline decoration-dotted underline-offset-2">Tindak lanjut</button>
         </span>
       </span>` : "";

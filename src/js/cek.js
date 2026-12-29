@@ -172,7 +172,7 @@ function openNgResolveDialog(key, findings) {
   ngResolveItemKey = String(key);
   ngResolveFindings = findings.slice();
   const item = floorItems(currentSection, currentFloor).find(it => String(it.id) === String(key));
-  document.getElementById("ngResolveSubtitle").textContent = `${currentSection} · Lantai ${currentFloor} · ${findings.length} temuan lama`;
+  document.getElementById("ngResolveSubtitle").textContent = `${currentSection} · Lantai ${currentFloor} · 1 temuan lama · ${findings.length} laporan`;
   document.getElementById("ngResolveItemLabel").textContent = item ? item.label : String(key);
   document.getElementById("ngResolveList").innerHTML = findings.map(f => `
     <div class="bg-white border border-rose-200 rounded-lg px-2.5 py-2">
@@ -246,10 +246,13 @@ async function queueAutoSave(id) {
   renderItems(); renderSummary();
 }
 async function resolveOldNgAfterSave_(section, floor, snapshot, logOkId, officer, pin) {
-  let repaired = 0;
+  let closedFindings = 0;
+  let repairedReports = 0;
   let failed = 0;
   for (const item of snapshot) {
     const findings = openNgFindingsFor(section, floor, item.id);
+    if (!findings.length) continue;
+    let failedHere = 0;
     for (const finding of findings) {
       try {
         const res = await gasPost("addRepair", {
@@ -264,8 +267,9 @@ async function resolveOldNgAfterSave_(section, floor, snapshot, logOkId, officer
         });
         if (res.ok) {
           applyRepairLocally_(res.result);
-          repaired++;
+          repairedReports++;
         } else {
+          failedHere++;
           failed++;
           if (/PIN bagian/i.test(res.error || "")) {
             sessionStorage.removeItem("unlock_" + section);
@@ -273,12 +277,14 @@ async function resolveOldNgAfterSave_(section, floor, snapshot, logOkId, officer
           }
         }
       } catch (err) {
+        failedHere++;
         failed++;
       }
     }
+    if (!failedHere) closedFindings++;
   }
-  if (repaired) toast(`${repaired} temuan NG lama ditandai diperbaiki.`, "emerald");
-  if (failed) toast(`Cek tersimpan, tetapi ${failed} perbaikan lama gagal dicatat. Buka Temuan NG untuk mencatat manual.`, "amber");
+  if (closedFindings) toast(`${closedFindings} temuan NG lama ditandai diperbaiki${repairedReports > closedFindings ? ` (${repairedReports} laporan)` : ""}.`, "emerald");
+  if (failed) toast(`Cek tersimpan, tetapi ${failed} laporan perbaikan lama gagal dicatat. Buka Temuan NG untuk mencatat manual.`, "amber");
 }
 function persistDraft() {
   const k = dk(currentSection, currentFloor);
